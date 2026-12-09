@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from learnpath.config import Settings
 from learnpath.llm import Advisor
 from learnpath.main import create_app
-from tests.conftest import VALID_PROFILE, FakeLLM
+from tests.conftest import VALID_GOAL, VALID_PROFILE, FakeLLM
 from tests.test_gap_pages import table_rows, visible_text
 
 NODE_ID = 33
@@ -206,6 +206,7 @@ def test_app_without_credentials_starts_and_falls_back(
         profile_url = client.post("/profiles", data=VALID_PROFILE, follow_redirects=False).headers[
             "location"
         ]
+        client.post(f"{profile_url}/goal", data=VALID_GOAL)
         response = client.post(f"{profile_url}/goal-suggestions")
 
     assert response.status_code == 200

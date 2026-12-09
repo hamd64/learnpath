@@ -29,7 +29,7 @@
             <select name="level" aria-label="Level for {{ entry.skill.name }}">
               {{ level_options(entry.level) }}
             </select>
-            <button class="secondary" type="submit">Update</button>
+            <button class="secondary small" type="submit">Update</button>
           </form>
         </td>
         <td class="row-action">
@@ -69,15 +69,15 @@
 
 <section class="card next-step">
   <div>
-    <h2>Next: gap analysis</h2>
+    <h2>Next: {{ "your goal" if profile.goal else "set your goal" }}</h2>
     <p class="muted">
-      {% if profile.goal_skills %}
-      See which of your goal's skills you are still missing.
+      {% if profile.goal %}
+      Review your goal, or move on to the gap analysis from the steps above.
       {% else %}
-      Pick the skills your goal needs and see which ones you are missing.
+      Say what you are working towards, by hand or from a job description.
       {% endif %}
     </p>
   </div>
-  <a class="button" href="/profiles/{{ profile.id }}/gap">Gap analysis</a>
+  <a class="button" href="/profiles/{{ profile.id }}/goal">{{ "Goal" if profile.goal else "Set your goal" }}</a>
 </section>
 {% endblock %}

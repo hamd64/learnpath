@@ -4,7 +4,7 @@ from fastapi.templating import Jinja2Templates
 
 from learnpath.config import PACKAGE_DIR
 from learnpath.models import Distance, GoalType
-from learnpath.schemas import MAX_LEVEL, MIN_LEVEL
+from learnpath.schemas import COMPLETED_LEVEL, MAX_LEVEL, MIN_LEVEL
 
 LEVEL_NAMES = {1: "Beginner", 2: "Basic", 3: "Intermediate", 4: "Advanced", 5: "Expert"}
 DISTANCE_NAMES = {
@@ -23,3 +23,4 @@ templates.env.globals["levels"] = range(MIN_LEVEL, MAX_LEVEL + 1)
 templates.env.globals["level_names"] = LEVEL_NAMES
 templates.env.globals["distance_names"] = DISTANCE_NAMES
 templates.env.globals["goal_examples"] = GOAL_EXAMPLES
+templates.env.globals["completed_level"] = COMPLETED_LEVEL

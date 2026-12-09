@@ -5,8 +5,6 @@ from fastapi.testclient import TestClient
 
 from learnpath.config import Settings
 from learnpath.main import create_app
-from learnpath.models import GoalType
-from learnpath.templating import GOAL_EXAMPLES
 from tests.conftest import VALID_PROFILE
 
 
@@ -26,22 +24,6 @@ def test_pages_link_to_a_stylesheet_that_is_served(client: TestClient) -> None:
     assert stylesheet.headers["content-type"].startswith("text/css")
 
 
-def test_new_profile_form_offers_every_goal_type(client: TestClient) -> None:
-    response = client.get("/profiles/new")
-
-    assert response.status_code == 200
-    for goal_type in ("role", "project", "stack"):
-        assert f'value="{goal_type}"' in response.text
-
-
-def test_new_profile_form_has_an_example_for_every_goal_type(client: TestClient) -> None:
-    page = client.get("/profiles/new").text
-
-    for goal_type in GoalType:
-        assert f'data-goal-type="{goal_type.value}"' in page
-        assert GOAL_EXAMPLES[goal_type] in page
-
-
 def test_create_profile_redirects_to_its_page(client: TestClient) -> None:
     response = client.post("/profiles", data=VALID_PROFILE, follow_redirects=False)
 
@@ -49,7 +31,7 @@ def test_create_profile_redirects_to_its_page(client: TestClient) -> None:
     page = client.get(response.headers["location"])
     assert page.status_code == 200
     assert "Ada" in page.text
-    assert "Become a backend engineer" in page.text
+    assert "No goal yet." in page.text
 
 
 def test_created_profile_is_listed_on_index(client: TestClient, profile_url: str) -> None:
@@ -66,8 +48,6 @@ def test_created_profile_is_listed_on_index(client: TestClient, profile_url: str
         ("years_experience", "lots"),
         ("hours_per_week", "0"),
         ("hours_per_week", "169"),
-        ("goal_type", "hobby"),
-        ("goal_description", ""),
     ],
 )
 def test_create_profile_rejects_invalid_input(client: TestClient, field: str, value: str) -> None:

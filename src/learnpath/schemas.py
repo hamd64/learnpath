@@ -5,10 +5,15 @@ from typing import Annotated
 from fastapi import UploadFile
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from learnpath.models import Distance, ProfileBase
+from learnpath.models import Distance, GoalBase, ProfileBase
 
 MIN_LEVEL = 1
 MAX_LEVEL = 5
+# A finished learning path step is estimated to bring the learner to a basic, working level.
+COMPLETED_LEVEL = 2
+
+MIN_SESSION_MINUTES = 5
+MAX_SESSION_MINUTES = 600
 
 Level = Annotated[int, Field(ge=MIN_LEVEL, le=MAX_LEVEL)]
 
@@ -40,6 +45,26 @@ class ProfileCreate(ProfileBase):
             return value
         keys = ("skill_id", "level")
         return [dict(zip(keys, item.split(":", 1), strict=False)) for item in value if item]
+
+
+class GoalSet(GoalBase):
+    """The "set goal" form, optionally with goal skills read from a job description."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    skill_ids: list[int] = Field(default_factory=list)
+
+
+class JobDescription(BaseModel):
+    """The "read a job description" form."""
+
+    text: str = ""
+
+
+class StudyTimeLog(BaseModel):
+    """The "log study time" form."""
+
+    minutes: int = Field(ge=MIN_SESSION_MINUTES, le=MAX_SESSION_MINUTES)
 
 
 class ResumeUpload(BaseModel):

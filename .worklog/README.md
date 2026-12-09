@@ -39,25 +39,9 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | UI: server-rendered HTML pages, no JavaScript |
 | Coding agent(s) and model(s) | Claude Code (Claude Fable 5.2) |
 | LLM used in the agent feature | Claude Opus 5.5 through the Anthropic Python SDK |
-| Extensions built, if any | |
+| Extensions built, if any | Résumé import, job description to goal, AI hour estimates, study-time logging, hours by stack distance |
 
 ## Decisions
-
-Copy the block below once per decision.
-
-### D1. Title of the decision
-
-- **When:** day 1, 2, 3, 4 or 5
-- **Area:** for example architecture, data, testing, tooling, interface, agent setup
-- **Context:** what problem or question you faced
-- **Options considered:** the alternatives you weighed, at least two
-- **Choice:** what you went with
-- **Why:** the reasons, including trade-offs you accepted
-- **Agent's role:** what you asked your coding agent to do here, and where you steered, corrected or overruled it
-- **Commits:** short hashes of the commits tagged `Decision: D1`, filled in as you go
-- **Looking back:** would you decide the same way? What would you change with more time?
-
----
 
 ### D1. FastAPI with SQLModel as the application stack
 
@@ -152,7 +136,7 @@ Copy the block below once per decision.
 - **Choice:** Claude reads a PDF or pasted text and pre-fills name, experience and catalogue skills with levels; the user checks them and saves. The résumé is read in memory only.
 - **Why:** levels are a guess, so a person should confirm them, and a failed call just leaves the normal empty form. Trade-off: one extra screen.
 - **Agent's role:** I proposed saving in one go; the agent argued for review first and I agreed.
-- **Commits:**
+- **Commits:** `36a9822`
 - **Looking back:**
 
 ### D9. Optional AI hour estimates, stored, over the distance-based hours
@@ -164,26 +148,36 @@ Copy the block below once per decision.
 - **Choice:** an "Estimate hours with AI" button stores one estimate and reason per step; steps without one keep the D5 hours.
 - **Why:** the path is recomputed on every view, so a call per view would be slow, costly and unstable. Stored estimates keep it fast, and a failed call changes nothing. Trade-off: estimates go stale until asked again.
 - **Agent's role:** my idea; the agent pointed out the per-view problem and designed the stored version.
-- **Commits:**
+- **Commits:** `36a9822`
 - **Looking back:**
 
 ---
 
-### Example
-
-*Delete this example before you submit.*
-
-### D1. Use one shared formatter config instead of editor defaults
+### D10. Progress inside a step by logging study time
 
 - **When:** day 1
-- **Area:** tooling
-- **Context:** files written by the agent and by me were formatted differently, which made diffs noisy.
-- **Options considered:** rely on editor defaults; add a formatter with a config file in the repo.
-- **Choice:** a formatter with a config file, run before every commit.
-- **Why:** clean diffs make the agent's changes easier to review. Trade-off: one extra setup step.
-- **Agent's role:** I asked the agent to add the config and reformat the repo, then checked that only whitespace changed.
-- **Commits:** `a1b2c3d`, `e4f5a6b`
-- **Looking back:** same choice. I'd set it up before the first commit next time.
+- **Area:** interface
+- **Context:** a step can take weeks, and "done or not done" showed nothing in between.
+- **Options considered:** log study time per step; an LLM-written checklist of sub-topics per step.
+- **Choice:** log minutes against the current step. Each step shows time logged against its estimate, and the weeks are planned from what is left.
+- **Why:** no LLM, so it always works, and it suits short sessions. Trade-off: time logged is not proof of learning, so "Mark as done" stays manual.
+- **Agent's role:** I asked for progress inside each step; the agent offered both options and built this one.
+- **Commits:**
+- **Looking back:**
+
+### D11. Goal is its own step, and can be read from a job description
+
+- **When:** day 1
+- **Area:** interface
+- **Context:** creating a profile asked for skills and goal at once, and a goal often starts as a job posting.
+- **Options considered:** keep goal fields on the profile; a separate goal step with its own table.
+- **Choice:** step 1 is the profile (by hand or from a résumé), step 2 is the goal in a `Goal` table (by hand or drafted by Claude from a pasted job description, with the skills it needs, for review).
+- **Why:** each step has one job and one optional AI helper with the same review-then-save pattern. Trade-off: older databases must be recreated, since there are no migrations.
+- **Agent's role:** my idea; the agent chose the one-goal-per-profile model and built it.
+- **Commits:**
+- **Looking back:**
+
+---
 
 ## Anything else
 

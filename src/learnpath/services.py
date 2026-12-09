@@ -1,5 +1,6 @@
 """Business logic for profiles: skills, goals, learning path and progress."""
 
+from collections import Counter
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -14,31 +15,39 @@ from learnpath.llm import (
     CatalogueEntry,
     GoalSkillsRequest,
     HoursRequest,
+    JobRequest,
     ResumeRequest,
     StepBrief,
 )
 from learnpath.models import (
+    MAX_GOAL_LENGTH,
     MAX_NAME_LENGTH,
     MAX_YEARS_EXPERIENCE,
+    Goal,
     GoalSkill,
+    GoalType,
     HourEstimate,
     Profile,
     ProfileSkill,
     Skill,
     StackTier,
+    StudySession,
     TrackedStep,
 )
 from learnpath.path import LearningPath, StackTiers, build_path
 from learnpath.progress import DoneStep, Progress, check_progress
 from learnpath.schemas import (
+    COMPLETED_LEVEL,
     MAX_LEVEL,
     MIN_LEVEL,
+    GoalSet,
     GoalSkillsAdd,
     ProfileCreate,
     SkillAdd,
     SkillLevelUpdate,
     SkillRecord,
     StackTierRecord,
+    StudyTimeLog,
 )
 
 _skill_records = TypeAdapter(list[SkillRecord])
@@ -47,6 +56,7 @@ _stack_tier_records = TypeAdapter(list[StackTierRecord])
 
 MAX_RESUME_BYTES = 5 * 1024 * 1024
 MAX_RESUME_CHARACTERS = 50_000
+MAX_JOB_CHARACTERS = 50_000
 PDF_SIGNATURE = b"%PDF-"
 
 MIN_STEP_HOURS = 5
@@ -59,6 +69,10 @@ class NotFoundError(LookupError):
 
 class ResumeError(ValueError):
     """Raised when a submitted résumé cannot be used; the message is safe to show a user."""
+
+
+class JobDescriptionError(ValueError):
+    """Raised when a job description cannot be used; the message is safe to show a user."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,6 +91,15 @@ class ProfileDraft:
     name: str
     years_experience: int | None
     skills: tuple[DraftSkill, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class GoalDraft:
+    """A goal read from a job description, offered to the user to review before saving."""
+
+    goal_type: GoalType
+    goal_description: str
+    suggestions: tuple["Suggestion", ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,28 +253,81 @@ def list_available_goal_skills(session: Session, profile: Profile) -> Sequence[S
     return _skills_excluding(session, {entry.skill_id for entry in profile.goal_skills})
 
 
+def set_goal(session: Session, profile_id: int, data: GoalSet) -> None:
+    """Create or replace a profile's goal, adding any goal skills submitted with it."""
+    profile = get_profile(session, profile_id)
+    _merge_goal_skills(session, profile, data.skill_ids)
+    session.merge(
+        Goal(
+            profile_id=profile.id,
+            goal_type=data.goal_type,
+            goal_description=data.goal_description,
+        )
+    )
+    session.commit()
+
+
+def draft_goal_from_job(
+    session: Session, profile: Profile, advisor: Advisor, text: str
+) -> GoalDraft:
+    """Ask the advisor to turn a job description into a goal for the user to review.
+
+    Nothing is stored. Raises `JobDescriptionError` when the text cannot be
+    used and `AdvisorError` when the advisor fails.
+    """
+    text = text.strip()
+    if not text:
+        raise JobDescriptionError("Paste the job description first.")
+    if len(text) > MAX_JOB_CHARACTERS:
+        raise JobDescriptionError(
+            "That text is longer than 50,000 characters. Paste a shorter version."
+        )
+
+    skills = {skill.id: skill for skill in session.exec(select(Skill).order_by(Skill.name))}
+    names = {skill.id: skill.name for skill in skills.values()}
+    request = JobRequest(text, _known_skills(profile), _catalogue(skills.values(), names))
+    answer = advisor.read_job_description(request)
+    description = answer.goal_description.strip()[:MAX_GOAL_LENGTH]
+    if not description:
+        raise JobDescriptionError("The assistant could not find a job in that text.")
+    # Keyed by skill id, so a skill the advisor repeats is kept once.
+    usable = {
+        pick.skill_id: Suggestion(skill=skills[pick.skill_id], reason=pick.reason)
+        for pick in answer.skills
+        if pick.skill_id in skills
+    }
+    return GoalDraft(GoalType.ROLE, description, tuple(usable.values()))
+
+
 def add_goal_skills(session: Session, profile_id: int, data: GoalSkillsAdd) -> None:
     """Add skills to a profile's goal, together with their prerequisites from the graph."""
     profile = get_profile(session, profile_id)
+    _merge_goal_skills(session, profile, data.skill_ids)
+    session.commit()
+
+
+def _merge_goal_skills(session: Session, profile: Profile, skill_ids: Sequence[int]) -> None:
+    """Put skills and the skills they build on into the profile's goal, without committing."""
     parents = _parent_ids(session)
-    for picked_id in data.skill_ids:
+    for picked_id in skill_ids:
         skill = _get_skill(session, picked_id)
         for skill_id in (skill.id, *prerequisite_ids(skill.id, parents)):
             session.merge(GoalSkill(profile_id=profile.id, skill_id=skill_id))
-    session.commit()
 
 
 def suggest_goal_skills(session: Session, profile: Profile, advisor: Advisor) -> GoalSuggestions:
     """Ask the advisor which skills the profile's goal needs.
 
     Only skills not yet in the goal are offered to the advisor, and anything
-    it returns that is not among them is dropped. Raises `AdvisorError` when
-    the advisor fails.
+    it returns that is not among them is dropped. Raises `NotFoundError` when
+    the profile has no goal yet and `AdvisorError` when the advisor fails.
     """
+    if profile.goal is None:
+        raise NotFoundError(f"Profile {profile.id} has no goal yet.")
     candidates = {skill.id: skill for skill in list_available_goal_skills(session, profile)}
     request = GoalSkillsRequest(
-        goal_type=profile.goal_type.value,
-        goal_description=profile.goal_description,
+        goal_type=profile.goal.goal_type.value,
+        goal_description=profile.goal.goal_description,
         years_experience=profile.years_experience,
         known_skills=_known_skills(profile),
         goal_skills=[entry.skill.name for entry in profile.goal_skills],
@@ -294,6 +370,7 @@ def get_learning_path(session: Session, profile: Profile) -> LearningPath:
         _stack_tiers(session),
         profile.hours_per_week,
         ai_hours={estimate.skill_id: estimate.hours for estimate in profile.hour_estimates},
+        logged_minutes=_logged_minutes(profile),
     )
 
 
@@ -306,7 +383,7 @@ def estimate_path_hours(session: Session, profile: Profile, advisor: Advisor) ->
     """
     path = get_learning_path(session, profile)
     request = HoursRequest(
-        goal_description=profile.goal_description,
+        goal_description=profile.goal.goal_description if profile.goal else "",
         years_experience=profile.years_experience,
         known_skills=_known_skills(profile),
         steps=[
@@ -340,6 +417,14 @@ def clear_hour_estimates(session: Session, profile_id: int) -> None:
     for estimate in profile.hour_estimates:
         session.delete(estimate)
     session.commit()
+
+
+def _logged_minutes(profile: Profile) -> Counter[int]:
+    """Add up the profile's logged study time per skill."""
+    logged: Counter[int] = Counter()
+    for study_session in profile.study_sessions:
+        logged[study_session.skill_id] += study_session.minutes
+    return logged
 
 
 def _known_skills(profile: Profile) -> list[str]:
@@ -380,8 +465,8 @@ def confirm_plan(session: Session, profile_id: int) -> None:
     session.commit()
 
 
-def complete_step(session: Session, profile_id: int, skill_id: int, data: SkillLevelUpdate) -> None:
-    """Finish a step: record when, and put the skill on the profile at the level reached."""
+def complete_step(session: Session, profile_id: int, skill_id: int) -> None:
+    """Finish a step: record when, and put the skill on the profile at `COMPLETED_LEVEL`."""
     profile = get_profile(session, profile_id)
     path = get_learning_path(session, profile)
     if skill_id not in {step.skill.id for step in path.steps}:
@@ -389,7 +474,33 @@ def complete_step(session: Session, profile_id: int, skill_id: int, data: SkillL
     session.merge(
         TrackedStep(profile_id=profile.id, skill_id=skill_id, completed_at=datetime.now(UTC))
     )
-    session.merge(ProfileSkill(profile_id=profile.id, skill_id=skill_id, level=data.level))
+    session.merge(ProfileSkill(profile_id=profile.id, skill_id=skill_id, level=COMPLETED_LEVEL))
+    session.commit()
+
+
+def log_study_time(session: Session, profile_id: int, skill_id: int, data: StudyTimeLog) -> None:
+    """Record time studied for a step that is still on the profile's path."""
+    profile = get_profile(session, profile_id)
+    path = get_learning_path(session, profile)
+    if skill_id not in {step.skill.id for step in path.steps}:
+        raise NotFoundError(f"Skill {skill_id} is not a step on profile {profile_id}'s path.")
+    session.add(
+        StudySession(
+            profile_id=profile.id,
+            skill_id=skill_id,
+            minutes=data.minutes,
+            logged_at=datetime.now(UTC),
+        )
+    )
+    session.commit()
+
+
+def remove_study_session(session: Session, profile_id: int, session_id: int) -> None:
+    """Delete one logged study session, for example one entered by mistake."""
+    study_session = session.get(StudySession, session_id)
+    if study_session is None or study_session.profile_id != profile_id:
+        raise NotFoundError(f"Profile {profile_id} has no study session {session_id}.")
+    session.delete(study_session)
     session.commit()
 
 

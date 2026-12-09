@@ -8,45 +8,21 @@
 
 <div class="page-title">
   <h1>Create a profile</h1>
-  <p class="muted">Tell us where you are now and what you are aiming for.</p>
+  <p class="muted">Step 1: tell us where you are now. You set your goal next.</p>
 </div>
 
 {% if draft %}
-<section class="card notice-ok stacked-form" id="resume-result">
+<section class="card notice-ok" id="resume-result">
   <h2>Read from your résumé <span class="badge">AI</span></h2>
   <p>
     The assistant filled in your name, experience and {{ plural(draft.skills|length, "skill") }}.
-    Check everything, then add your goal and save.
+    Check everything, add your weekly hours, and save.
   </p>
   <p class="muted">Your résumé was not stored.</p>
 </section>
-{% else %}
-<section class="card stacked-form{% if resume_error %} notice{% endif %}" id="resume">
-  <h2>Start from your résumé <span class="badge">AI</span> <span class="muted optional">optional</span></h2>
-  {% if resume_error %}
-  <p id="resume-error"><strong>Your résumé was not read.</strong> {{ resume_error }}</p>
-  <p class="muted">You can try again, or fill in the form below by hand.</p>
-  {% else %}
-  <p class="muted">
-    The assistant reads it and fills in the form below for you to check.
-    The résumé is sent to the assistant and is not stored.
-  </p>
-  {% endif %}
-  <form method="post" action="/profiles/new/resume" enctype="multipart/form-data">
-    <div class="field">
-      <label for="file">PDF</label>
-      <input id="file" name="file" type="file" accept="application/pdf,.pdf">
-    </div>
-    <div class="field">
-      <label for="text">Or paste the text</label>
-      <textarea id="text" name="text" rows="3"></textarea>
-    </div>
-    <button class="secondary" type="submit">Read my résumé</button>
-  </form>
-</section>
 {% endif %}
 
-<form class="card stacked-form" method="post" action="/profiles">
+<form class="card" method="post" action="/profiles">
   <div class="field">
     <label for="name">Name</label>
     <input id="name" name="name" type="text" maxlength="100" required
@@ -99,33 +75,35 @@
   <p class="hint" id="draft-skills">The assistant found no skills from the catalogue. You can add skills after saving.</p>
   {% endif %}
 
-  <fieldset class="field">
-    <legend>Goal type</legend>
-    <div class="choices">
-      {% for goal_type in goal_types %}
-      <label class="choice">
-        <input type="radio" name="goal_type" value="{{ goal_type.value }}" required{% if loop.first %} checked{% endif %}>
-        {{ goal_type.value|capitalize }}
-      </label>
-      {% endfor %}
-    </div>
-    <p class="hint">A role you want, a project you want to build, or a stack you want to learn.</p>
-  </fieldset>
-
-  <div class="field">
-    <label for="goal_description">Goal description</label>
-    <textarea id="goal_description" name="goal_description" rows="3" maxlength="1000" required></textarea>
-    {# One example per goal type; the stylesheet shows the one for the ticked type. #}
-    {% for goal_type in goal_types %}
-    <p class="hint goal-example" data-goal-type="{{ goal_type.value }}">
-      Example: {{ goal_examples[goal_type] }}
-    </p>
-    {% endfor %}
-  </div>
-
   <div class="actions">
     <button type="submit">Create profile</button>
     <a href="/">Cancel</a>
   </div>
 </form>
+
+{% if not draft %}
+<section class="card{% if resume_error %} notice{% endif %}" id="resume">
+  <h2>Or start from your résumé <span class="badge">AI</span> <span class="muted optional">optional</span></h2>
+  {% if resume_error %}
+  <p id="resume-error"><strong>Your résumé was not read.</strong> {{ resume_error }}</p>
+  <p class="muted">You can try again, or fill in the form above by hand.</p>
+  {% else %}
+  <p class="muted">
+    The assistant reads it and fills in the form above for you to check.
+    The résumé is sent to the assistant and is not stored.
+  </p>
+  {% endif %}
+  <form method="post" action="/profiles/new/resume" enctype="multipart/form-data">
+    <div class="field">
+      <label for="file">PDF</label>
+      <input id="file" name="file" type="file" accept="application/pdf,.pdf">
+    </div>
+    <div class="field">
+      <label for="text">Or paste the text</label>
+      <textarea id="text" name="text" rows="3"></textarea>
+    </div>
+    <button class="secondary" type="submit">Read my résumé</button>
+  </form>
+</section>
+{% endif %}
 {% endblock %}

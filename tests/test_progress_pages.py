@@ -83,7 +83,7 @@ def test_started_path_shows_what_comes_next(client: TestClient, started_url: str
 
 
 def test_finishing_a_step_moves_on_to_the_next(client: TestClient, started_url: str) -> None:
-    response = client.post(f"{started_url}/{JAVASCRIPT_ID}/complete", data={"level": 3})
+    response = client.post(f"{started_url}/{JAVASCRIPT_ID}/complete")
 
     assert response.status_code == 200
     assert section(response.text, "progress-summary") == "1 of 3 steps done · about 4 weeks left"
@@ -95,14 +95,14 @@ def test_finishing_a_step_moves_on_to_the_next(client: TestClient, started_url: 
 def test_finishing_a_step_adds_the_skill_to_the_profile(
     client: TestClient, profile_url: str, started_url: str
 ) -> None:
-    client.post(f"{started_url}/{JAVASCRIPT_ID}/complete", data={"level": 3})
+    client.post(f"{started_url}/{JAVASCRIPT_ID}/complete")
 
-    assert skill_levels(client.get(profile_url).text) == {"JavaScript": 3}
+    assert skill_levels(client.get(profile_url).text) == {"JavaScript": 2}
 
 
 def test_finishing_every_step_finishes_the_path(client: TestClient, started_url: str) -> None:
     for skill_id in (JAVASCRIPT_ID, NODE_ID, PYTHON_ID):
-        response = client.post(f"{started_url}/{skill_id}/complete", data={"level": 2})
+        response = client.post(f"{started_url}/{skill_id}/complete")
 
     assert "You finished all 3 steps." in section(response.text, "progress-summary")
     assert next_step(response.text) == ""
@@ -112,7 +112,7 @@ def test_finishing_every_step_finishes_the_path(client: TestClient, started_url:
 def test_reopening_a_step_puts_it_back_on_the_path(
     client: TestClient, profile_url: str, started_url: str
 ) -> None:
-    client.post(f"{started_url}/{JAVASCRIPT_ID}/complete", data={"level": 3})
+    client.post(f"{started_url}/{JAVASCRIPT_ID}/complete")
 
     response = client.post(f"{started_url}/{JAVASCRIPT_ID}/reopen")
 
@@ -174,7 +174,7 @@ def test_accepting_the_new_plan_clears_the_change_notice(
 def test_done_steps_survive_a_path_change(
     client: TestClient, profile_url: str, started_url: str
 ) -> None:
-    client.post(f"{started_url}/{JAVASCRIPT_ID}/complete", data={"level": 3})
+    client.post(f"{started_url}/{JAVASCRIPT_ID}/complete")
     client.post(f"{profile_url}/goal-skills", data={"skill_ids": SQL_ID})
 
     page = client.post(f"{started_url}/plan").text
@@ -186,10 +186,7 @@ def test_done_steps_survive_a_path_change(
 def test_progress_errors(client: TestClient, started_url: str) -> None:
     assert client.get("/profiles/999/progress").status_code == 404
     assert client.post("/profiles/999/progress/plan").status_code == 404
-    assert client.post(f"{started_url}/{SQL_ID}/complete", data={"level": 3}).status_code == 404
-    assert (
-        client.post(f"{started_url}/{JAVASCRIPT_ID}/complete", data={"level": 9}).status_code == 422
-    )
+    assert client.post(f"{started_url}/{SQL_ID}/complete").status_code == 404
     assert client.post(f"{started_url}/{JAVASCRIPT_ID}/reopen").status_code == 404
 
 
@@ -200,7 +197,7 @@ def test_progress_survives_a_restart(settings: Settings) -> None:
         ).headers["location"]
         first_run.post(f"{profile_url}/goal-skills", data={"skill_ids": NODE_ID})
         first_run.post(f"{profile_url}/progress/plan")
-        first_run.post(f"{profile_url}/progress/{JAVASCRIPT_ID}/complete", data={"level": 3})
+        first_run.post(f"{profile_url}/progress/{JAVASCRIPT_ID}/complete")
 
     with TestClient(create_app(settings)) as second_run:
         page = second_run.get(f"{profile_url}/progress").text

@@ -15,6 +15,13 @@
 
 {% macro plural(count, word) %}{{ count }} {{ word }}{{ "" if count == 1 else "s" }}{% endmacro %}
 
+{% macro duration(minutes) %}
+{%- if minutes < 60 %}{{ minutes }} min
+{%- elif minutes % 60 == 0 %}{{ minutes // 60 }} h
+{%- else %}{{ minutes // 60 }} h {{ minutes % 60 }} min
+{%- endif %}
+{% endmacro %}
+
 {% macro weeks(step) %}
 {% if step.start_week == step.end_week %}Week {{ step.start_week }}{% else %}Weeks {{ step.start_week }} to {{ step.end_week }}{% endif %}
 {% endmacro %}

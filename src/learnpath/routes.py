@@ -10,11 +10,14 @@ from learnpath.db import SessionDep
 from learnpath.llm import Advisor, AdvisorError
 from learnpath.models import GoalType, Profile
 from learnpath.schemas import (
+    GoalSet,
     GoalSkillsAdd,
+    JobDescription,
     ProfileCreate,
     ResumeUpload,
     SkillAdd,
     SkillLevelUpdate,
+    StudyTimeLog,
 )
 from learnpath.templating import templates
 
@@ -43,6 +46,11 @@ def _redirect_to_progress(profile_id: int) -> RedirectResponse:
     """Send the browser back to the progress page after a form post."""
     url = f"/profiles/{profile_id}/progress"
     return RedirectResponse(url, status_code=status.HTTP_303_SEE_OTHER)
+
+
+def _goal_context(profile: Profile) -> dict[str, object]:
+    """Build what the goal page shows for a profile."""
+    return {"profile": profile, "goal_types": list(GoalType)}
 
 
 def _gap_context(session: SessionDep, profile: Profile) -> dict[str, object]:
@@ -75,7 +83,7 @@ def index(request: Request, session: SessionDep) -> HTMLResponse:
 @router.get("/profiles/new", response_class=HTMLResponse)
 def new_profile(request: Request) -> HTMLResponse:
     """Show the "create profile" form."""
-    return templates.TemplateResponse(request, "profile_form.html", {"goal_types": list(GoalType)})
+    return templates.TemplateResponse(request, "profile_form.html")
 
 
 @router.post("/profiles/new/resume", response_class=HTMLResponse)
@@ -86,7 +94,7 @@ def read_resume(
     data: Annotated[ResumeUpload, Form()],
 ) -> HTMLResponse:
     """Show the "create profile" form filled in from a résumé, or why it could not be read."""
-    context: dict[str, object] = {"goal_types": list(GoalType)}
+    context: dict[str, object] = {}
     pdf = data.file.file.read(services.MAX_RESUME_BYTES + 1) if data.file else None
     try:
         context["draft"] = services.draft_profile_from_resume(session, advisor, pdf, data.text)
@@ -139,6 +147,40 @@ def remove_skill(session: SessionDep, profile_id: int, skill_id: int) -> Redirec
     """Remove a skill from a profile."""
     services.remove_skill(session, profile_id, skill_id)
     return _redirect_to_profile(profile_id)
+
+
+@router.get("/profiles/{profile_id}/goal", response_class=HTMLResponse)
+def show_goal(request: Request, session: SessionDep, profile_id: int) -> HTMLResponse:
+    """Show the form that sets or changes a profile's goal."""
+    profile = services.get_profile(session, profile_id)
+    return templates.TemplateResponse(request, "goal.html", _goal_context(profile))
+
+
+@router.post("/profiles/{profile_id}/goal/job", response_class=HTMLResponse)
+def read_job_description(
+    request: Request,
+    session: SessionDep,
+    advisor: AdvisorDep,
+    profile_id: int,
+    data: Annotated[JobDescription, Form()],
+) -> HTMLResponse:
+    """Show the goal form filled in from a job description, or why it could not be read."""
+    profile = services.get_profile(session, profile_id)
+    context = _goal_context(profile)
+    try:
+        context["draft"] = services.draft_goal_from_job(session, profile, advisor, data.text)
+    except (services.JobDescriptionError, AdvisorError) as exc:
+        context["job_error"] = str(exc)
+    return templates.TemplateResponse(request, "goal.html", context)
+
+
+@router.post("/profiles/{profile_id}/goal")
+def set_goal(
+    session: SessionDep, profile_id: int, data: Annotated[GoalSet, Form()]
+) -> RedirectResponse:
+    """Save a profile's goal and move on to the gap analysis."""
+    services.set_goal(session, profile_id, data)
+    return _redirect_to_gap(profile_id)
 
 
 @router.get("/profiles/{profile_id}/gap", response_class=HTMLResponse)
@@ -223,14 +265,9 @@ def confirm_plan(session: SessionDep, profile_id: int) -> RedirectResponse:
 
 
 @router.post("/profiles/{profile_id}/progress/{skill_id}/complete")
-def complete_step(
-    session: SessionDep,
-    profile_id: int,
-    skill_id: int,
-    data: Annotated[SkillLevelUpdate, Form()],
-) -> RedirectResponse:
-    """Mark a step as done at the level the learner reached."""
-    services.complete_step(session, profile_id, skill_id, data)
+def complete_step(session: SessionDep, profile_id: int, skill_id: int) -> RedirectResponse:
+    """Mark a step as done."""
+    services.complete_step(session, profile_id, skill_id)
     return _redirect_to_progress(profile_id)
 
 
@@ -238,4 +275,23 @@ def complete_step(
 def reopen_step(session: SessionDep, profile_id: int, skill_id: int) -> RedirectResponse:
     """Put a finished step back on the path."""
     services.reopen_step(session, profile_id, skill_id)
+    return _redirect_to_progress(profile_id)
+
+
+@router.post("/profiles/{profile_id}/progress/{skill_id}/sessions")
+def log_study_time(
+    session: SessionDep,
+    profile_id: int,
+    skill_id: int,
+    data: Annotated[StudyTimeLog, Form()],
+) -> RedirectResponse:
+    """Log time studied for a step."""
+    services.log_study_time(session, profile_id, skill_id, data)
+    return _redirect_to_progress(profile_id)
+
+
+@router.post("/profiles/{profile_id}/progress/sessions/{session_id}/delete")
+def remove_study_session(session: SessionDep, profile_id: int, session_id: int) -> RedirectResponse:
+    """Remove a logged study session."""
+    services.remove_study_session(session, profile_id, session_id)
     return _redirect_to_progress(profile_id)

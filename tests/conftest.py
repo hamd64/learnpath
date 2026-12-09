@@ -15,13 +15,8 @@ from learnpath.config import Settings
 from learnpath.llm import Advisor
 from learnpath.main import create_app
 
-VALID_PROFILE = {
-    "name": "Ada",
-    "years_experience": "3",
-    "hours_per_week": "6",
-    "goal_type": "role",
-    "goal_description": "Become a backend engineer",
-}
+VALID_PROFILE = {"name": "Ada", "years_experience": "3", "hours_per_week": "6"}
+VALID_GOAL = {"goal_type": "role", "goal_description": "Become a backend engineer"}
 
 
 class FakeLLM:
@@ -118,6 +113,13 @@ def client(app: FastAPI) -> Iterator[TestClient]:
 
 @pytest.fixture
 def profile_url(client: TestClient) -> str:
-    """The page URL of a freshly created profile."""
+    """The page URL of a freshly created profile that has its goal set."""
+    url = new_profile_url(client)
+    client.post(f"{url}/goal", data=VALID_GOAL)
+    return url
+
+
+def new_profile_url(client: TestClient) -> str:
+    """Create a profile without a goal and return its page URL."""
     response = client.post("/profiles", data=VALID_PROFILE, follow_redirects=False)
     return response.headers["location"]

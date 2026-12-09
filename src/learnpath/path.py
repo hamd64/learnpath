@@ -10,6 +10,8 @@ from learnpath.models import Distance, Skill
 
 HOURS_BY_DISTANCE = {Distance.CLOSE: 10, Distance.MEDIUM: 20, Distance.FAR: 30}
 
+MINUTES_PER_HOUR = 60
+
 # A parent, a child or a sibling in the skill graph is at most this many links away.
 CLOSE_LINKS = 2
 
@@ -27,8 +29,19 @@ class PathStep:
     distance: Distance
     hours: int
     ai_estimated: bool
+    minutes_logged: int
     start_week: int
     end_week: int
+
+    @property
+    def minutes_left(self) -> int:
+        """Study time still to do, never below zero."""
+        return max(self.hours * MINUTES_PER_HOUR - self.minutes_logged, 0)
+
+    @property
+    def percent_logged(self) -> int:
+        """How much of the step's estimate has been logged, capped at 100."""
+        return min(100, round(100 * self.minutes_logged / (self.hours * MINUTES_PER_HOUR)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +107,7 @@ def build_path(
     stack_tiers: StackTiers,
     hours_per_week: int,
     ai_hours: Mapping[int, int] | None = None,
+    logged_minutes: Mapping[int, int] | None = None,
 ) -> LearningPath:
     """Order the missing skills and schedule them at `hours_per_week`.
 
@@ -103,14 +117,22 @@ def build_path(
     skill is from what the learner knows by then, earlier steps included;
     see `distance_to_known`. `ai_hours` maps skill ids to hours estimated by
     the assistant, which replace the distance-based hours for those skills.
+    `logged_minutes` maps skill ids to study time already logged; the weeks
+    are planned from what is left of each step.
     """
     steps: list[PathStep] = []
     ai_hours = ai_hours or {}
+    logged_minutes = logged_minutes or {}
     known = set(known_ids)
-    hours_done = 0
+    minutes_per_week = hours_per_week * MINUTES_PER_HOUR
+    minutes_planned = 0
     for position, (skill, builds_on) in enumerate(_ordered(missing, parents), start=1):
         distance = distance_to_known(skill.id, known, parents, stack_tiers)
         hours = ai_hours.get(skill.id, HOURS_BY_DISTANCE[distance])
+        minutes_logged = logged_minutes.get(skill.id, 0)
+        minutes_left = max(hours * MINUTES_PER_HOUR - minutes_logged, 0)
+        start_week = minutes_planned // minutes_per_week + 1
+        end_week = math.ceil((minutes_planned + minutes_left) / minutes_per_week)
         steps.append(
             PathStep(
                 position=position,
@@ -119,12 +141,14 @@ def build_path(
                 distance=distance,
                 hours=hours,
                 ai_estimated=skill.id in ai_hours,
-                start_week=hours_done // hours_per_week + 1,
-                end_week=math.ceil((hours_done + hours) / hours_per_week),
+                minutes_logged=minutes_logged,
+                start_week=start_week,
+                # A step with nothing left still occupies the week it falls in.
+                end_week=max(start_week, end_week),
             )
         )
         known.add(skill.id)
-        hours_done += hours
+        minutes_planned += minutes_left
     return LearningPath(steps=tuple(steps), hours_per_week=hours_per_week)
 
 

@@ -22,6 +22,15 @@
 
 {% set total = missing|length + covered|length %}
 
+{% if not profile.goal %}
+<section class="card next-step" id="no-goal">
+  <div>
+    <h2>Set your goal first</h2>
+    <p class="muted">The assistant needs a goal to suggest skills. You can still pick goal skills by hand below.</p>
+  </div>
+  <a class="button" href="/profiles/{{ profile.id }}/goal">Set your goal</a>
+</section>
+{% else %}
 <section class="card{% if advisor_error %} notice{% endif %}" id="advisor">
   <h2>Ask the assistant <span class="badge">AI</span></h2>
 
@@ -44,7 +53,10 @@
       </li>
       {% endfor %}
     </ul>
-    <button type="submit">Add selected to goal</button>
+    <div class="button-row">
+      <button type="submit">Add selected to goal</button>
+      <button class="secondary" type="submit" form="ask-assistant">Ask again</button>
+    </div>
   </form>
   {% elif advice %}
   <p id="advisor-summary">{{ advice.summary }}</p>
@@ -55,12 +67,16 @@
   </p>
   {% endif %}
 
-  <form method="post" action="/profiles/{{ profile.id }}/goal-suggestions">
+  {# The "ask" form is separate so its button can sit next to "Add selected" above. #}
+  <form id="ask-assistant" method="post" action="/profiles/{{ profile.id }}/goal-suggestions">
+    {% if not (advice and advice.suggestions) %}
     <button class="{{ 'secondary' if advice or advisor_error else '' }}" type="submit">
       {{ "Ask again" if advice or advisor_error else "Suggest skills for my goal" }}
     </button>
+    {% endif %}
   </form>
 </section>
+{% endif %}
 
 <section class="card">
   <h2>Gap analysis</h2>

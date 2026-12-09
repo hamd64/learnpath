@@ -147,3 +147,31 @@ def test_ai_hours_replace_the_distance_based_hours() -> None:
         (NODE, 45, True),
     ]
     assert path.total_weeks == 8
+
+
+@pytest.mark.parametrize(
+    ("minutes", "percent", "minutes_left", "weeks"),
+    [
+        (0, 0, 1800, (1, 3)),
+        (20, 1, 1780, (1, 3)),
+        (600, 33, 1200, (1, 2)),
+        (1800, 100, 0, (1, 1)),
+        (2400, 100, 0, (1, 1)),  # logging more than the estimate never goes negative
+    ],
+)
+def test_logged_time_shortens_the_schedule(
+    minutes: int, percent: int, minutes_left: int, weeks: tuple[int, int]
+) -> None:
+    # JavaScript is 30 hours at 10 hours per week; Node.js follows with 10 hours.
+    path = build_path(
+        [JAVASCRIPT, NODE], set(), PARENTS, {}, hours_per_week=10, logged_minutes={1: minutes}
+    )
+    javascript, node = path.steps
+
+    assert javascript.minutes_logged == minutes
+    assert javascript.percent_logged == percent
+    assert javascript.minutes_left == minutes_left
+    assert (javascript.start_week, javascript.end_week) == weeks
+    assert javascript.hours == 30
+    assert node.minutes_logged == 0
+    assert node.end_week == path.total_weeks == (minutes_left + 600 + 599) // 600

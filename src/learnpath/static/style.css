@@ -5,6 +5,7 @@
   --background: #f7f5fc;
   --surface: #ffffff;
   --border: #e2ddef;
+  --track: #e7e2f3;
   --accent: #6d28d9;
   --accent-dark: #5b21b6;
   --accent-soft: #f0e9ff;
@@ -151,8 +152,21 @@ main {
   margin-bottom: 0.6rem;
 }
 
-.card.goal {
-  border-left: 4px solid var(--accent);
+.card.hero {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 1rem 2rem;
+  align-items: center;
+  border-top: 4px solid var(--accent);
+}
+
+.hero-goal {
+  padding-left: 2rem;
+  border-left: 1px solid var(--border);
+}
+
+.hero-goal p {
+  margin: 0;
 }
 
 .card.empty {
@@ -271,9 +285,28 @@ main {
 }
 
 progress {
+  appearance: none;
+  display: block;
   width: 100%;
-  height: 0.6rem;
-  accent-color: var(--accent);
+  height: 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+progress::-webkit-progress-bar {
+  background: var(--track);
+}
+
+progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--accent);
 }
 
 /* Learning path timeline */
@@ -387,8 +420,51 @@ progress {
   font-size: 1.3rem;
 }
 
-.up-next form {
+.up-next-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.up-next > form {
   margin-top: 0.9rem;
+}
+
+.step-progress {
+  margin-top: 0.9rem;
+}
+
+.step-progress p {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+}
+
+.up-next input[type="number"] {
+  width: 7rem;
+}
+
+.up-next .inline-form .field {
+  min-width: 0;
+}
+
+.sessions {
+  list-style: none;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.sessions li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.15rem 0;
+  border-top: 1px solid var(--border);
+}
+
+.sessions form {
+  margin: 0;
 }
 
 .eyebrow {
@@ -434,22 +510,11 @@ input[type="file"] {
   font: inherit;
 }
 
-/* The create form widens to fit the table of skills read from a résumé. */
-
-.stacked-form:has(#draft-skills table),
-.stacked-form.notice-ok {
-  max-width: none;
-}
-
 #draft-skills table {
   margin-bottom: 0.5rem;
 }
 
 /* Advisor suggestions */
-
-#advisor form + form {
-  margin-top: 0.75rem;
-}
 
 .suggestions {
   list-style: none;
@@ -562,7 +627,7 @@ textarea {
 button,
 .button {
   display: inline-block;
-  padding: 0.5rem 1rem;
+  padding: 0.45rem 0.95rem;
   border: 1px solid var(--accent);
   border-radius: 0.45rem;
   background: var(--accent);
@@ -590,12 +655,24 @@ button:hover,
   background: var(--accent-soft);
 }
 
-button.danger {
+.small,
+button.danger,
+button.quiet {
   padding: 0.3rem 0.7rem;
+  font-size: 0.875rem;
+}
+
+/* Text-style buttons: red for removing something, grey for a minor action. */
+
+button.danger,
+button.quiet {
   border-color: transparent;
   background: transparent;
   color: var(--danger);
-  font-size: 0.875rem;
+}
+
+button.quiet {
+  color: var(--muted);
 }
 
 button.danger:hover {
@@ -603,8 +680,22 @@ button.danger:hover {
   border-color: transparent;
 }
 
-.stacked-form {
-  max-width: 34rem;
+button.quiet:hover {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent-dark);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+td select {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.9rem;
 }
 
 .field {
@@ -690,8 +781,15 @@ td .inline-form {
 }
 
 @media (max-width: 36rem) {
-  .field-row {
+  .field-row,
+  .card.hero {
     grid-template-columns: 1fr;
+  }
+
+  .hero-goal {
+    padding: 0.75rem 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--border);
   }
 
   /* Tables keep their shape and scroll sideways inside the card. */

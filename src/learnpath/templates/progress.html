@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import level_options, plural, step_details, weeks %}
+{% from "_macros.html" import duration, plural, step_details, weeks %}
 
 {% block title %}Progress · {{ profile.name }} · LearnPath{% endblock %}
 
@@ -66,18 +66,52 @@
 
   {% if next_step %}
   <div class="up-next" id="next-step">
-    <p class="eyebrow">Up next{% if next_step in progress.added %} <span class="badge">New</span>{% endif %}</p>
-    <h3>{{ next_step.skill.name }}</h3>
-    <p class="muted">{{ step_details(next_step) }} · {{ weeks(next_step) }}</p>
-    <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/progress/{{ next_step.skill.id }}/complete">
-      <div class="field">
-        <label for="level">Level you reached</label>
-        <select id="level" name="level" required>
-          {{ level_options(2) }}
-        </select>
+    <div class="up-next-head">
+      <div>
+        <p class="eyebrow">Up next{% if next_step in progress.added %} <span class="badge">New</span>{% endif %}</p>
+        <h3>{{ next_step.skill.name }}</h3>
+        <p class="muted">{{ step_details(next_step) }} · {{ weeks(next_step) }}</p>
       </div>
-      <button type="submit">Mark as done</button>
+      <form method="post" action="/profiles/{{ profile.id }}/progress/{{ next_step.skill.id }}/complete">
+        <button class="secondary small" type="submit">Mark as done</button>
+      </form>
+    </div>
+
+    <div class="step-progress" id="step-progress">
+      <p>
+        {% if next_step.minutes_logged %}
+        <strong>{{ duration(next_step.minutes_logged) }}</strong> logged of {{ plural(next_step.hours, "hour") }}
+        {% if next_step.minutes_left %}· {{ duration(next_step.minutes_left) }} to go{% else %}· estimate reached, mark it done when you are ready{% endif %}
+        {% else %}
+        No time logged yet of {{ plural(next_step.hours, "hour") }}
+        {% endif %}
+      </p>
+      <progress value="{{ next_step.percent_logged }}" max="100" aria-label="Time logged for {{ next_step.skill.name }}">
+        {{ next_step.percent_logged }}%
+      </progress>
+    </div>
+
+    <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/progress/{{ next_step.skill.id }}/sessions">
+      <div class="field">
+        <label for="minutes">Minutes studied</label>
+        <input id="minutes" name="minutes" type="number" min="5" max="600" step="5" value="20" required>
+      </div>
+      <button type="submit">Log time</button>
     </form>
+
+    {% set sessions = profile.study_sessions|selectattr("skill_id", "equalto", next_step.skill.id)|sort(attribute="logged_at", reverse=true)|list %}
+    {% if sessions %}
+    <ul class="sessions" id="study-sessions">
+      {% for study_session in sessions[:5] %}
+      <li>
+        <span>{{ duration(study_session.minutes) }} · {{ study_session.logged_at.strftime("%d %b %Y") }}</span>
+        <form method="post" action="/profiles/{{ profile.id }}/progress/sessions/{{ study_session.id }}/delete">
+          <button class="danger" type="submit" aria-label="Remove this {{ duration(study_session.minutes) }} session">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
   </div>
   {% endif %}
 
@@ -89,7 +123,9 @@
       <span class="step-number">{{ step.position }}</span>
       <div>
         <h3>{{ step.skill.name }}{% if step in progress.added %} <span class="badge">New</span>{% endif %}</h3>
-        <p class="muted">{{ step_details(step) }}</p>
+        <p class="muted">
+          {{ step_details(step) }}{% if step.minutes_logged %} · {{ duration(step.minutes_logged) }} logged{% endif %}
+        </p>
       </div>
       <p class="when">{{ weeks(step) }}</p>
     </li>
@@ -114,7 +150,7 @@
         <td>{{ step.completed_at.strftime("%d %b %Y") }}</td>
         <td class="row-action">
           <form method="post" action="/profiles/{{ profile.id }}/progress/{{ step.skill.id }}/reopen">
-            <button class="danger" type="submit" aria-label="Reopen {{ step.skill.name }}">Reopen</button>
+            <button class="quiet" type="submit" aria-label="Reopen {{ step.skill.name }}">Reopen</button>
           </form>
         </td>
       </tr>
@@ -125,7 +161,9 @@
 </section>
 
 <p class="hint">
-  Marking a step as done adds the skill to your profile. Reopening it takes the skill off again.
+  Log time as you study to see each step fill up and the weeks left shrink. Marking a step as
+  done adds the skill to your profile at level {{ completed_level }} ({{ level_names[completed_level] }}); you can
+  change the level on your skill profile. Reopening a step takes the skill off again.
 </p>
 {% endif %}
 {% endblock %}
