@@ -37,6 +37,7 @@ class Profile(ProfileBase, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     skills: list["ProfileSkill"] = Relationship(back_populates="profile", cascade_delete=True)
+    goal_skills: list["GoalSkill"] = Relationship(back_populates="profile", cascade_delete=True)
 
 
 class ProfileSkill(SQLModel, table=True):
@@ -47,4 +48,14 @@ class ProfileSkill(SQLModel, table=True):
     level: int
 
     profile: Profile = Relationship(back_populates="skills")
+    skill: Skill = Relationship()
+
+
+class GoalSkill(SQLModel, table=True):
+    """A skill the profile's goal needs."""
+
+    profile_id: int = Field(foreign_key="profile.id", primary_key=True)
+    skill_id: int = Field(foreign_key="skill.id", primary_key=True)
+
+    profile: Profile = Relationship(back_populates="goal_skills")
     skill: Skill = Relationship()

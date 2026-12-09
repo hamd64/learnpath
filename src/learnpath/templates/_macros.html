@@ -1,0 +1,20 @@
+{# Small reusable pieces of markup. #}
+
+{% macro level_meter(level) %}
+<span class="meter" role="img" aria-label="Level {{ level }} of {{ levels|last }}">
+  {%- for step in levels %}<span{% if step <= level %} class="on"{% endif %}></span>{% endfor -%}
+</span>
+<span class="muted">{{ level_names[level] }}</span>
+{% endmacro %}
+
+{% macro level_options(selected=none) %}
+{% for level in levels %}
+<option value="{{ level }}"{% if level == selected %} selected{% endif %}>{{ level }} · {{ level_names[level] }}</option>
+{% endfor %}
+{% endmacro %}
+
+{% macro skill_options(skills) %}
+{% for skill in skills %}
+<option value="{{ skill.id }}">{{ skill.name }}</option>
+{% endfor %}
+{% endmacro %}

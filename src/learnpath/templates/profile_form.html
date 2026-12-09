@@ -3,33 +3,51 @@
 {% block title %}New profile · LearnPath{% endblock %}
 
 {% block content %}
-<h1>Create a profile</h1>
+<p class="breadcrumb"><a href="/">Profiles</a> / New</p>
 
-<form class="stacked-form" method="post" action="/profiles">
-  <p>
+<div class="page-title">
+  <h1>Create a profile</h1>
+  <p class="muted">Tell us where you are now and what you are aiming for. You add skills next.</p>
+</div>
+
+<form class="card stacked-form" method="post" action="/profiles">
+  <div class="field">
     <label for="name">Name</label>
-    <input id="name" name="name" type="text" maxlength="100" required>
-  </p>
-  <p>
-    <label for="years_experience">Years of experience</label>
-    <input id="years_experience" name="years_experience" type="number" min="0" max="60" required>
-  </p>
-  <p>
-    <label for="hours_per_week">Learning hours per week</label>
-    <input id="hours_per_week" name="hours_per_week" type="number" min="1" max="168" required>
-  </p>
-  <p>
-    <label for="goal_type">Goal type</label>
-    <select id="goal_type" name="goal_type" required>
+    <input id="name" name="name" type="text" maxlength="100" required autofocus>
+  </div>
+
+  <div class="field-row">
+    <div class="field">
+      <label for="years_experience">Years of experience</label>
+      <input id="years_experience" name="years_experience" type="number" min="0" max="60" required>
+    </div>
+    <div class="field">
+      <label for="hours_per_week">Learning hours per week</label>
+      <input id="hours_per_week" name="hours_per_week" type="number" min="1" max="168" required>
+    </div>
+  </div>
+
+  <fieldset class="field">
+    <legend>Goal type</legend>
+    <div class="choices">
       {% for goal_type in goal_types %}
-      <option value="{{ goal_type.value }}">{{ goal_type.value|capitalize }}</option>
+      <label class="choice">
+        <input type="radio" name="goal_type" value="{{ goal_type.value }}" required{% if loop.first %} checked{% endif %}>
+        {{ goal_type.value|capitalize }}
+      </label>
       {% endfor %}
-    </select>
-  </p>
-  <p>
+    </div>
+    <p class="hint">A role you want, a project you want to build, or a stack you want to learn.</p>
+  </fieldset>
+
+  <div class="field">
     <label for="goal_description">Goal description</label>
-    <textarea id="goal_description" name="goal_description" rows="4" cols="50" maxlength="1000" required></textarea>
-  </p>
-  <button type="submit">Create profile</button>
+    <textarea id="goal_description" name="goal_description" rows="3" maxlength="1000" required></textarea>
+  </div>
+
+  <div class="actions">
+    <button type="submit">Create profile</button>
+    <a href="/">Cancel</a>
+  </div>
 </form>
 {% endblock %}

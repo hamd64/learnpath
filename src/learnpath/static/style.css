@@ -1,13 +1,20 @@
 :root {
   color-scheme: light;
-  --text: #1c2430;
-  --muted: #5b6676;
-  --background: #f8f7fb;
+  --text: #1e1b2e;
+  --muted: #645f78;
+  --background: #f7f5fc;
   --surface: #ffffff;
-  --border: #d5dae2;
+  --border: #e2ddef;
   --accent: #6d28d9;
+  --accent-dark: #5b21b6;
+  --accent-soft: #f0e9ff;
   --accent-text: #ffffff;
+  --warning: #92400e;
+  --warning-soft: #fef3c7;
   --danger: #b3261e;
+  --danger-soft: #fdecea;
+  --radius: 0.6rem;
+  --shadow: 0 1px 2px rgb(30 27 46 / 6%), 0 4px 12px rgb(30 27 46 / 5%);
 }
 
 * {
@@ -16,68 +23,332 @@
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
   color: var(--text);
   background: var(--background);
-}
-
-header {
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-}
-
-header nav,
-main {
-  max-width: 44rem;
-  margin: 0 auto;
-  padding: 1rem 1.25rem;
-}
-
-header a {
-  font-weight: 700;
-  font-size: 1.125rem;
-  text-decoration: none;
-}
-
-main {
-  padding-bottom: 3rem;
-}
-
-h1,
-h2,
-h3 {
-  line-height: 1.2;
-  margin: 1.5rem 0 0.75rem;
 }
 
 a {
   color: var(--accent);
 }
 
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.75rem;
+  letter-spacing: -0.01em;
+}
+
+h2 {
+  font-size: 1.15rem;
+}
+
+h3 {
+  font-size: 0.95rem;
+  margin: 1.5rem 0 0.6rem;
+}
+
+p {
+  margin: 0.4rem 0;
+}
+
+.muted,
+.hint {
+  color: var(--muted);
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Page frame */
+
+.site-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.site-header nav,
+main {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  height: 3.5rem;
+}
+
+.site-header a {
+  color: var(--muted);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.site-header .brand {
+  color: var(--accent);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: -0.01em;
+}
+
+main {
+  padding-top: 1.5rem;
+  padding-bottom: 4rem;
+}
+
+.breadcrumb {
+  margin: 0 0 0.75rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.page-title {
+  margin-bottom: 1.25rem;
+}
+
+.page-title.with-action,
+.next-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Cards */
+
+.card {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.card > h2 {
+  margin-bottom: 0.6rem;
+}
+
+.card.goal {
+  border-left: 4px solid var(--accent);
+}
+
+.card.empty {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+}
+
+.card.next-step {
+  background: var(--accent-soft);
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.profile-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
+  gap: 1rem;
+}
+
+.profile-list .card {
+  margin: 0;
+}
+
+.profile-list h2 a {
+  text-decoration: none;
+}
+
+.profile-list h2 a:hover {
+  text-decoration: underline;
+}
+
+/* Step navigation */
+
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.steps a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.steps a[aria-current="page"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 0.8rem;
+}
+
+/* Badges, level meter, progress */
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 0.8rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.badge.warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.meter {
+  display: inline-flex;
+  gap: 0.2rem;
+  margin-right: 0.5rem;
+  vertical-align: middle;
+}
+
+.meter span {
+  width: 1.1rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.meter span.on {
+  background: var(--accent);
+}
+
+.summary {
+  margin-bottom: 0.5rem;
+}
+
+.summary p {
+  font-weight: 600;
+}
+
+progress {
+  width: 100%;
+  height: 0.6rem;
+  accent-color: var(--accent);
+}
+
+/* Tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+/* Fixed column widths keep the tables on one page lined up with each other. */
+
+th:first-child {
+  width: 24%;
+}
+
+th:nth-child(2) {
+  width: 32%;
+}
+
+th:last-child {
+  width: 6rem;
+}
+
+th,
+td {
+  padding: 0.65rem 0.75rem 0.65rem 0;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+td:first-child {
+  font-weight: 600;
+}
+
+.row-action {
+  padding-right: 0;
+  text-align: right;
+}
+
 /* Forms */
 
-label {
+label,
+legend {
   display: block;
+  margin-bottom: 0.3rem;
+  padding: 0;
+  font-size: 0.9rem;
   font-weight: 600;
-  margin-bottom: 0.25rem;
 }
 
-input,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+input[type="text"],
+input[type="number"],
 select,
-textarea,
-button {
-  font: inherit;
-  color: inherit;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
-  background: var(--surface);
-}
-
-input,
 textarea {
   width: 100%;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
 }
 
 :focus-visible {
@@ -88,89 +359,133 @@ textarea {
 button,
 .button {
   display: inline-block;
-  padding: 0.45rem 0.9rem;
+  padding: 0.5rem 1rem;
   border: 1px solid var(--accent);
-  border-radius: 0.375rem;
+  border-radius: 0.45rem;
   background: var(--accent);
   color: var(--accent-text);
+  font: inherit;
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
+button:hover,
+.button:hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+
+.secondary,
+.secondary:hover {
+  background: var(--surface);
+  color: var(--accent);
+}
+
+.secondary:hover {
+  background: var(--accent-soft);
+}
+
 button.danger {
+  padding: 0.3rem 0.7rem;
+  border-color: transparent;
   background: transparent;
-  border-color: var(--danger);
   color: var(--danger);
+  font-size: 0.875rem;
+}
+
+button.danger:hover {
+  background: var(--danger-soft);
+  border-color: transparent;
 }
 
 .stacked-form {
-  max-width: 28rem;
+  max-width: 34rem;
+}
+
+.field {
+  margin-bottom: 1rem;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.choice input {
+  accent-color: var(--accent);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1.25rem;
 }
 
 .inline-form {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 0.5rem;
+  gap: 0.6rem;
 }
 
-.inline-form label {
-  margin-bottom: 0;
-}
-
-/* Content blocks */
-
-.card-list {
-  list-style: none;
-  padding: 0;
-}
-
-.card-list li {
-  margin-bottom: 0.5rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
-  background: var(--surface);
-}
-
-dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.4rem 1.25rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.375rem;
-  background: var(--surface);
-}
-
-dt {
-  color: var(--muted);
-}
-
-dd {
+.inline-form .field {
   margin: 0;
+  min-width: 11rem;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: var(--surface);
-  border: 1px solid var(--border);
+.inline-form select {
+  width: auto;
 }
 
-th,
-td {
-  padding: 0.6rem 0.75rem;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
+td .inline-form {
+  flex-wrap: nowrap;
 }
 
-th {
-  color: var(--muted);
-  font-size: 0.875rem;
+.messages {
+  margin: 0 0 1rem;
+  padding-left: 1.2rem;
+  color: var(--danger);
 }
 
-.muted {
-  color: var(--muted);
+@media (max-width: 36rem) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  /* Tables keep their shape and scroll sideways inside the card. */
+
+  .card {
+    overflow-x: auto;
+  }
+
+  table {
+    min-width: 34rem;
+  }
 }

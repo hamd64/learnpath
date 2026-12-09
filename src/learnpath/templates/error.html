@@ -3,13 +3,17 @@
 {% block title %}{{ title }} · LearnPath{% endblock %}
 
 {% block content %}
-<h1>{{ title }}</h1>
+<div class="page-title">
+  <h1>{{ title }}</h1>
+</div>
 
-<ul class="card-list">
-  {% for message in messages %}
-  <li>{{ message }}</li>
-  {% endfor %}
-</ul>
-
-<p><a href="/">Back to profiles</a></p>
+<section class="card">
+  <ul class="messages">
+    {% for message in messages %}
+    <li>{{ message }}</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">Use your browser's back button to fix the form, or start again from the profiles.</p>
+  <a class="button secondary" href="/">Back to profiles</a>
+</section>
 {% endblock %}

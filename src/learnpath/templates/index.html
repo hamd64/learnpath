@@ -1,17 +1,31 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>Profiles</h1>
+<div class="page-title with-action">
+  <div>
+    <h1>Profiles</h1>
+    <p class="muted">Each profile holds a learner's skills and the goal they are working towards.</p>
+  </div>
+  <a class="button" href="/profiles/new">Create a profile</a>
+</div>
 
 {% if profiles %}
-<ul class="card-list">
+<ul class="profile-list">
   {% for profile in profiles %}
-  <li><a href="/profiles/{{ profile.id }}">{{ profile.name }}</a></li>
+  <li class="card">
+    <h2><a href="/profiles/{{ profile.id }}">{{ profile.name }}</a></h2>
+    <p><span class="badge">{{ profile.goal_type.value|capitalize }}</span> {{ profile.goal_description }}</p>
+    <p class="muted">
+      {{ profile.skills|length }} {{ "skill" if profile.skills|length == 1 else "skills" }}
+      · {{ profile.goal_skills|length }} goal {{ "skill" if profile.goal_skills|length == 1 else "skills" }}
+    </p>
+  </li>
   {% endfor %}
 </ul>
 {% else %}
-<p class="muted">No profiles yet.</p>
+<section class="card empty">
+  <p>No profiles yet.</p>
+  <p class="muted">Create one to record your skills and see what your goal still needs.</p>
+</section>
 {% endif %}
-
-<p><a class="button" href="/profiles/new">Create a profile</a></p>
 {% endblock %}

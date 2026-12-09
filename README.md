@@ -34,6 +34,7 @@ so they survive a restart. Set `LEARNPATH_DATABASE_URL` to use a different file.
   - `models.py` — database tables
   - `schemas.py` — Pydantic models for forms and JSON files
   - `services.py` — business logic called by the endpoints
+  - `gap.py` — gap analysis as pure functions
   - `routes.py` — HTML endpoints
 - `src/learnpath/templates/` — Jinja2 templates
 - `src/learnpath/data/` — seed data (`skills.json`)

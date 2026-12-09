@@ -1,78 +1,83 @@
 {% extends "base.html" %}
+{% from "_macros.html" import level_meter, level_options, skill_options %}
 
 {% block title %}{{ profile.name }} · LearnPath{% endblock %}
 
 {% block content %}
-<h1>{{ profile.name }}</h1>
+{% with active = "profile" %}{% include "_profile_header.html" %}{% endwith %}
 
-<dl>
-  <dt>Years of experience</dt>
-  <dd>{{ profile.years_experience }}</dd>
-  <dt>Learning hours per week</dt>
-  <dd>{{ profile.hours_per_week }}</dd>
-  <dt>Goal type</dt>
-  <dd>{{ profile.goal_type.value|capitalize }}</dd>
-  <dt>Goal description</dt>
-  <dd>{{ profile.goal_description }}</dd>
-</dl>
+<section class="card">
+  <h2>Skills</h2>
 
-<h2>Skills</h2>
+  {% if profile.skills %}
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Skill</th>
+        <th scope="col">Level</th>
+        <th scope="col">Change level</th>
+        <th scope="col"><span class="visually-hidden">Remove</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in profile.skills|sort(attribute="skill.name") %}
+      <tr>
+        <td>{{ entry.skill.name }}</td>
+        <td>{{ level_meter(entry.level) }}</td>
+        <td>
+          <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/skills/{{ entry.skill_id }}">
+            <select name="level" aria-label="Level for {{ entry.skill.name }}">
+              {{ level_options(entry.level) }}
+            </select>
+            <button class="secondary" type="submit">Update</button>
+          </form>
+        </td>
+        <td class="row-action">
+          <form method="post" action="/profiles/{{ profile.id }}/skills/{{ entry.skill_id }}/delete">
+            <button class="danger" type="submit" aria-label="Remove {{ entry.skill.name }}">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">No skills yet. Add the ones you already know below.</p>
+  {% endif %}
 
-{% if profile.skills %}
-<table>
-  <thead>
-    <tr>
-      <th scope="col">Skill</th>
-      <th scope="col">Level</th>
-      <th scope="col">Remove</th>
-    </tr>
-  </thead>
-  <tbody>
-    {% for entry in profile.skills|sort(attribute="skill.name") %}
-    <tr>
-      <td>{{ entry.skill.name }}</td>
-      <td>
-        <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/skills/{{ entry.skill_id }}">
-          <select name="level" aria-label="Level for {{ entry.skill.name }}">
-            {% for level in levels %}
-            <option value="{{ level }}"{% if level == entry.level %} selected{% endif %}>{{ level }}</option>
-            {% endfor %}
-          </select>
-          <button type="submit">Update</button>
-        </form>
-      </td>
-      <td>
-        <form method="post" action="/profiles/{{ profile.id }}/skills/{{ entry.skill_id }}/delete">
-          <button class="danger" type="submit">Remove</button>
-        </form>
-      </td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="muted">No skills yet.</p>
-{% endif %}
+  <h3>Add a skill</h3>
+  {% if available_skills %}
+  <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/skills">
+    <div class="field">
+      <label for="skill_id">Skill</label>
+      <select id="skill_id" name="skill_id" required>
+        {{ skill_options(available_skills) }}
+      </select>
+    </div>
+    <div class="field">
+      <label for="level">Level</label>
+      <select id="level" name="level" required>
+        {{ level_options() }}
+      </select>
+    </div>
+    <button type="submit">Add skill</button>
+  </form>
+  {% else %}
+  <p class="muted">Every skill in the catalogue is already on this profile.</p>
+  {% endif %}
+</section>
 
-<h3>Add a skill</h3>
-
-{% if available_skills %}
-<form class="inline-form" method="post" action="/profiles/{{ profile.id }}/skills">
-  <label for="skill_id">Skill</label>
-  <select id="skill_id" name="skill_id" required>
-    {% for skill in available_skills %}
-    <option value="{{ skill.id }}">{{ skill.name }}</option>
-    {% endfor %}
-  </select>
-  <label for="level">Level (1–5)</label>
-  <select id="level" name="level" required>
-    {% for level in levels %}
-    <option value="{{ level }}">{{ level }}</option>
-    {% endfor %}
-  </select>
-  <button type="submit">Add skill</button>
-</form>
-{% else %}
-<p class="muted">Every skill in the catalogue is already on this profile.</p>
-{% endif %}
+<section class="card next-step">
+  <div>
+    <h2>Next: gap analysis</h2>
+    <p class="muted">
+      {% if profile.goal_skills %}
+      See which of your goal's skills you are still missing.
+      {% else %}
+      Pick the skills your goal needs and see which ones you are missing.
+      {% endif %}
+    </p>
+  </div>
+  <a class="button" href="/profiles/{{ profile.id }}/gap">Gap analysis</a>
+</section>
 {% endblock %}

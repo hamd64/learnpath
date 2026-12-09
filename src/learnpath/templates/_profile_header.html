@@ -1,0 +1,24 @@
+{# Shared top of every page that belongs to one profile. Expects `profile` and `active`. #}
+<p class="breadcrumb"><a href="/">Profiles</a> / {{ profile.name }}</p>
+
+<div class="page-title">
+  <h1>{{ profile.name }}</h1>
+  <p class="muted">
+    {{ profile.years_experience }} {{ "year" if profile.years_experience == 1 else "years" }} of experience
+    · {{ profile.hours_per_week }} learning {{ "hour" if profile.hours_per_week == 1 else "hours" }} per week
+  </p>
+</div>
+
+<nav class="steps" aria-label="Profile sections">
+  <a href="/profiles/{{ profile.id }}"{% if active == "profile" %} aria-current="page"{% endif %}>
+    <span class="step-number">1</span> Skill profile
+  </a>
+  <a href="/profiles/{{ profile.id }}/gap"{% if active == "gap" %} aria-current="page"{% endif %}>
+    <span class="step-number">2</span> Gap analysis
+  </a>
+</nav>
+
+<section class="card goal">
+  <h2>Goal <span class="badge">{{ profile.goal_type.value|capitalize }}</span></h2>
+  <p>{{ profile.goal_description }}</p>
+</section>

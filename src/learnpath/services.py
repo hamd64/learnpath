@@ -1,13 +1,14 @@
-"""Business logic for profiles and their skills."""
+"""Business logic for profiles, their skills and their goals."""
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from pathlib import Path
 
 from pydantic import TypeAdapter
 from sqlmodel import Session, col, select
 
-from learnpath.models import Profile, ProfileBase, ProfileSkill, Skill
-from learnpath.schemas import SkillAdd, SkillLevelUpdate, SkillRecord
+from learnpath.gap import GapEntry, analyse_gap, prerequisite_ids
+from learnpath.models import GoalSkill, Profile, ProfileBase, ProfileSkill, Skill
+from learnpath.schemas import GoalSkillAdd, SkillAdd, SkillLevelUpdate, SkillRecord
 
 _skill_records = TypeAdapter(list[SkillRecord])
 
@@ -52,19 +53,14 @@ def create_profile(session: Session, data: ProfileBase) -> Profile:
 
 def list_available_skills(session: Session, profile: Profile) -> Sequence[Skill]:
     """Return the catalogue skills the profile does not have yet, ordered by name."""
-    taken = {entry.skill_id for entry in profile.skills}
-    statement = select(Skill).where(col(Skill.id).not_in(taken)).order_by(Skill.name)
-    return session.exec(statement).all()
+    return _skills_excluding(session, {entry.skill_id for entry in profile.skills})
 
 
 def add_skill(session: Session, profile_id: int, data: SkillAdd) -> ProfileSkill:
     """Put a catalogue skill on a profile; adding it again just updates the level."""
     profile = get_profile(session, profile_id)
-    if session.get(Skill, data.skill_id) is None:
-        raise NotFoundError(f"Skill {data.skill_id} does not exist.")
-    entry = session.merge(
-        ProfileSkill(profile_id=profile.id, skill_id=data.skill_id, level=data.level)
-    )
+    skill = _get_skill(session, data.skill_id)
+    entry = session.merge(ProfileSkill(profile_id=profile.id, skill_id=skill.id, level=data.level))
     session.commit()
     return entry
 
@@ -86,8 +82,51 @@ def remove_skill(session: Session, profile_id: int, skill_id: int) -> None:
     session.commit()
 
 
+def list_available_goal_skills(session: Session, profile: Profile) -> Sequence[Skill]:
+    """Return the catalogue skills not yet part of the profile's goal, ordered by name."""
+    return _skills_excluding(session, {entry.skill_id for entry in profile.goal_skills})
+
+
+def add_goal_skill(session: Session, profile_id: int, data: GoalSkillAdd) -> None:
+    """Add a skill to a profile's goal, together with its prerequisites from the graph."""
+    profile = get_profile(session, profile_id)
+    skill = _get_skill(session, data.skill_id)
+    parents = dict(session.exec(select(Skill.id, Skill.parent_id)).all())
+    for skill_id in (skill.id, *prerequisite_ids(skill.id, parents)):
+        session.merge(GoalSkill(profile_id=profile.id, skill_id=skill_id))
+    session.commit()
+
+
+def remove_goal_skill(session: Session, profile_id: int, skill_id: int) -> None:
+    """Take a skill out of a profile's goal."""
+    entry = session.get(GoalSkill, (profile_id, skill_id))
+    if entry is None:
+        raise NotFoundError(f"Skill {skill_id} is not part of profile {profile_id}'s goal.")
+    session.delete(entry)
+    session.commit()
+
+
+def get_gap(profile: Profile) -> list[GapEntry]:
+    """Compare the profile's goal skills with the skills it has, ordered by name."""
+    goal_skills = sorted((entry.skill for entry in profile.goal_skills), key=lambda s: s.name)
+    levels = {entry.skill_id: entry.level for entry in profile.skills}
+    return analyse_gap(goal_skills, levels)
+
+
+def _get_skill(session: Session, skill_id: int) -> Skill:
+    skill = session.get(Skill, skill_id)
+    if skill is None:
+        raise NotFoundError(f"Skill {skill_id} does not exist.")
+    return skill
+
+
 def _get_profile_skill(session: Session, profile_id: int, skill_id: int) -> ProfileSkill:
     entry = session.get(ProfileSkill, (profile_id, skill_id))
     if entry is None:
         raise NotFoundError(f"Profile {profile_id} does not have skill {skill_id}.")
     return entry
+
+
+def _skills_excluding(session: Session, skill_ids: Collection[int]) -> Sequence[Skill]:
+    statement = select(Skill).where(col(Skill.id).not_in(skill_ids)).order_by(Skill.name)
+    return session.exec(statement).all()

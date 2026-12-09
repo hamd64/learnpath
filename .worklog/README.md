@@ -95,6 +95,18 @@ Copy the block below once per decision.
 - **Commits:** `bb2ea30` (the code; tagged `Decision: D1` because this entry was logged one commit later), and the commit that adds this entry
 - **Looking back:**
 
+### D4. Goal skills picked by the user, prerequisites from the graph
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the goal is free text, and `skills.json` has no roles or projects to map it to skills.
+- **Options considered:** user picks goal skills from the graph; an LLM suggests them from the goal text.
+- **Choice:** user picks; each pick also adds its ancestors in the graph as prerequisites, and any row can be removed. The comparison lives in pure functions in `gap.py`.
+- **Why:** works with no LLM, so it is also the fallback for the later agent feature. Trade-off: the user must know what the goal needs.
+- **Agent's role:** the agent laid out both options and recommended this one; I chose it and the agent built it.
+- **Commits:**
+- **Looking back:**
+
 ---
 
 ### Example

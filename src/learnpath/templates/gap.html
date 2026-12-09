@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_macros.html" import level_meter, skill_options %}
+
+{% block title %}Gap analysis · {{ profile.name }} · LearnPath{% endblock %}
+
+{% macro reason(entry) %}
+  {% if entry.needed_for %}
+  Prerequisite of {{ entry.needed_for|map(attribute="name")|join(", ") }}
+  {% else %}
+  Goal skill
+  {% endif %}
+{% endmacro %}
+
+{% macro remove_button(entry) %}
+<form method="post" action="/profiles/{{ profile.id }}/goal-skills/{{ entry.skill.id }}/delete">
+  <button class="danger" type="submit" aria-label="Remove {{ entry.skill.name }} from goal">Remove</button>
+</form>
+{% endmacro %}
+
+{% block content %}
+{% with active = "gap" %}{% include "_profile_header.html" %}{% endwith %}
+
+{% set total = missing|length + covered|length %}
+
+<section class="card">
+  <h2>Gap analysis</h2>
+
+  {% if total %}
+  <div class="summary">
+    <p id="gap-summary">
+      {% if missing %}
+      You are missing {{ missing|length }} of the {{ total }} skills this goal needs.
+      {% else %}
+      You have every skill this goal needs.
+      {% endif %}
+    </p>
+    <progress value="{{ covered|length }}" max="{{ total }}" aria-label="Goal skills you already have">
+      {{ covered|length }} of {{ total }}
+    </progress>
+  </div>
+  {% else %}
+  <p class="muted">No goal skills yet. Pick the skills your goal needs below.</p>
+  {% endif %}
+
+  {% if missing %}
+  <h3>Missing skills</h3>
+  <table id="missing-skills">
+    <thead>
+      <tr>
+        <th scope="col">Skill</th>
+        <th scope="col">Status</th>
+        <th scope="col">Why it is here</th>
+        <th scope="col"><span class="visually-hidden">Remove</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in missing %}
+      <tr>
+        <td>{{ entry.skill.name }}</td>
+        <td><span class="badge warning">Missing</span></td>
+        <td>{{ reason(entry) }}</td>
+        <td class="row-action">{{ remove_button(entry) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if covered %}
+  <h3>Skills you already have</h3>
+  <table id="covered-skills">
+    <thead>
+      <tr>
+        <th scope="col">Skill</th>
+        <th scope="col">Status</th>
+        <th scope="col">Why it is here</th>
+        <th scope="col"><span class="visually-hidden">Remove</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for entry in covered %}
+      <tr>
+        <td>{{ entry.skill.name }}</td>
+        <td>{{ level_meter(entry.level) }}</td>
+        <td>{{ reason(entry) }}</td>
+        <td class="row-action">{{ remove_button(entry) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h3>Add a goal skill</h3>
+  {% if available_skills %}
+  <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/goal-skills">
+    <div class="field">
+      <label for="skill_id">Skill</label>
+      <select id="skill_id" name="skill_id" required>
+        {{ skill_options(available_skills) }}
+      </select>
+    </div>
+    <button type="submit">Add to goal</button>
+  </form>
+  <p class="hint">
+    The skills it builds on in the skill graph are added with it. Remove any you do not need.
+  </p>
+  {% else %}
+  <p class="muted">Every skill in the catalogue is already part of this goal.</p>
+  {% endif %}
+</section>
+{% endblock %}

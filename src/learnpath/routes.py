@@ -1,4 +1,4 @@
-"""HTML pages for profiles and their skills."""
+"""HTML pages for profiles, their skills and their gap analysis."""
 
 from typing import Annotated
 
@@ -8,17 +8,20 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from learnpath import services
 from learnpath.db import SessionDep
 from learnpath.models import GoalType
-from learnpath.schemas import MAX_LEVEL, MIN_LEVEL, ProfileCreate, SkillAdd, SkillLevelUpdate
+from learnpath.schemas import GoalSkillAdd, ProfileCreate, SkillAdd, SkillLevelUpdate
 from learnpath.templating import templates
 
 router = APIRouter()
-
-LEVELS = range(MIN_LEVEL, MAX_LEVEL + 1)
 
 
 def _redirect_to_profile(profile_id: int) -> RedirectResponse:
     """Send the browser back to the profile page after a form post."""
     return RedirectResponse(f"/profiles/{profile_id}", status_code=status.HTTP_303_SEE_OTHER)
+
+
+def _redirect_to_gap(profile_id: int) -> RedirectResponse:
+    """Send the browser back to the gap analysis page after a form post."""
+    return RedirectResponse(f"/profiles/{profile_id}/gap", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -48,7 +51,6 @@ def show_profile(request: Request, session: SessionDep, profile_id: int) -> HTML
     context = {
         "profile": profile,
         "available_skills": services.list_available_skills(session, profile),
-        "levels": LEVELS,
     }
     return templates.TemplateResponse(request, "profile.html", context)
 
@@ -79,3 +81,33 @@ def remove_skill(session: SessionDep, profile_id: int, skill_id: int) -> Redirec
     """Remove a skill from a profile."""
     services.remove_skill(session, profile_id, skill_id)
     return _redirect_to_profile(profile_id)
+
+
+@router.get("/profiles/{profile_id}/gap", response_class=HTMLResponse)
+def show_gap(request: Request, session: SessionDep, profile_id: int) -> HTMLResponse:
+    """Show which of the goal's skills the profile is missing."""
+    profile = services.get_profile(session, profile_id)
+    gap = services.get_gap(profile)
+    context = {
+        "profile": profile,
+        "missing": [entry for entry in gap if entry.missing],
+        "covered": [entry for entry in gap if not entry.missing],
+        "available_skills": services.list_available_goal_skills(session, profile),
+    }
+    return templates.TemplateResponse(request, "gap.html", context)
+
+
+@router.post("/profiles/{profile_id}/goal-skills")
+def add_goal_skill(
+    session: SessionDep, profile_id: int, data: Annotated[GoalSkillAdd, Form()]
+) -> RedirectResponse:
+    """Add a skill, and its prerequisites, to a profile's goal."""
+    services.add_goal_skill(session, profile_id, data)
+    return _redirect_to_gap(profile_id)
+
+
+@router.post("/profiles/{profile_id}/goal-skills/{skill_id}/delete")
+def remove_goal_skill(session: SessionDep, profile_id: int, skill_id: int) -> RedirectResponse:
+    """Remove a skill from a profile's goal."""
+    services.remove_goal_skill(session, profile_id, skill_id)
+    return _redirect_to_gap(profile_id)

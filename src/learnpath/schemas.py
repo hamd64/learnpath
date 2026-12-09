@@ -30,6 +30,12 @@ class SkillAdd(SkillLevelUpdate):
     skill_id: int
 
 
+class GoalSkillAdd(BaseModel):
+    """The "add goal skill" form."""
+
+    skill_id: int
+
+
 class SkillRecord(BaseModel):
     """One entry in `skills.json`."""
 
