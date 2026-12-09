@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_macros.html" import plural %}
 
 {% block title %}New profile · LearnPath{% endblock %}
 
@@ -7,25 +8,96 @@
 
 <div class="page-title">
   <h1>Create a profile</h1>
-  <p class="muted">Tell us where you are now and what you are aiming for. You add skills next.</p>
+  <p class="muted">Tell us where you are now and what you are aiming for.</p>
 </div>
+
+{% if draft %}
+<section class="card notice-ok stacked-form" id="resume-result">
+  <h2>Read from your résumé <span class="badge">AI</span></h2>
+  <p>
+    The assistant filled in your name, experience and {{ plural(draft.skills|length, "skill") }}.
+    Check everything, then add your goal and save.
+  </p>
+  <p class="muted">Your résumé was not stored.</p>
+</section>
+{% else %}
+<section class="card stacked-form{% if resume_error %} notice{% endif %}" id="resume">
+  <h2>Start from your résumé <span class="badge">AI</span> <span class="muted optional">optional</span></h2>
+  {% if resume_error %}
+  <p id="resume-error"><strong>Your résumé was not read.</strong> {{ resume_error }}</p>
+  <p class="muted">You can try again, or fill in the form below by hand.</p>
+  {% else %}
+  <p class="muted">
+    The assistant reads it and fills in the form below for you to check.
+    The résumé is sent to the assistant and is not stored.
+  </p>
+  {% endif %}
+  <form method="post" action="/profiles/new/resume" enctype="multipart/form-data">
+    <div class="field">
+      <label for="file">PDF</label>
+      <input id="file" name="file" type="file" accept="application/pdf,.pdf">
+    </div>
+    <div class="field">
+      <label for="text">Or paste the text</label>
+      <textarea id="text" name="text" rows="3"></textarea>
+    </div>
+    <button class="secondary" type="submit">Read my résumé</button>
+  </form>
+</section>
+{% endif %}
 
 <form class="card stacked-form" method="post" action="/profiles">
   <div class="field">
     <label for="name">Name</label>
-    <input id="name" name="name" type="text" maxlength="100" required autofocus>
+    <input id="name" name="name" type="text" maxlength="100" required
+           value="{{ draft.name if draft else '' }}"{% if not draft %} autofocus{% endif %}>
   </div>
 
   <div class="field-row">
     <div class="field">
       <label for="years_experience">Years of experience</label>
-      <input id="years_experience" name="years_experience" type="number" min="0" max="60" required>
+      <input id="years_experience" name="years_experience" type="number" min="0" max="60" required
+             value="{{ draft.years_experience if draft and draft.years_experience is not none else '' }}">
     </div>
     <div class="field">
       <label for="hours_per_week">Learning hours per week</label>
       <input id="hours_per_week" name="hours_per_week" type="number" min="1" max="168" required>
     </div>
   </div>
+
+  {% if draft and draft.skills %}
+  <fieldset class="field" id="draft-skills">
+    <legend>Skills found in your résumé</legend>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Skill</th>
+          <th scope="col">Seen in</th>
+          <th scope="col">Level</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for entry in draft.skills %}
+        <tr>
+          <td>{{ entry.skill.name }}</td>
+          <td class="muted">{{ entry.evidence }}</td>
+          <td>
+            <select name="skill_levels" aria-label="Level for {{ entry.skill.name }}">
+              <option value="">Do not add</option>
+              {% for level in levels %}
+              <option value="{{ entry.skill.id }}:{{ level }}"{% if level == entry.level %} selected{% endif %}>{{ level }} · {{ level_names[level] }}</option>
+              {% endfor %}
+            </select>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint">The levels are the assistant's reading of your résumé. Change any that are off.</p>
+  </fieldset>
+  {% elif draft %}
+  <p class="hint" id="draft-skills">The assistant found no skills from the catalogue. You can add skills after saving.</p>
+  {% endif %}
 
   <fieldset class="field">
     <legend>Goal type</legend>

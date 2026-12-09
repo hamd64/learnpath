@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from learnpath.config import Settings
-from learnpath.llm import GoalAdvisor
+from learnpath.llm import Advisor
 from learnpath.main import create_app
 from tests.conftest import VALID_PROFILE, FakeLLM
 from tests.test_gap_pages import table_rows, visible_text
@@ -202,7 +202,7 @@ def test_app_without_credentials_starts_and_falls_back(
     monkeypatch.setenv("ANTHROPIC_CONFIG_DIR", str(tmp_path_factory.mktemp("no-anthropic-login")))
     monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("empty-home")))
 
-    with TestClient(create_app(settings, GoalAdvisor.from_settings(settings))) as client:
+    with TestClient(create_app(settings, Advisor.from_settings(settings))) as client:
         profile_url = client.post("/profiles", data=VALID_PROFILE, follow_redirects=False).headers[
             "location"
         ]

@@ -135,3 +135,15 @@ def test_schedule_follows_the_weekly_pace(
     assert (
         path.total_hours == HOURS_BY_DISTANCE[Distance.FAR] + 2 * HOURS_BY_DISTANCE[Distance.CLOSE]
     )
+
+
+def test_ai_hours_replace_the_distance_based_hours() -> None:
+    path = build_path(
+        [JAVASCRIPT, NODE], set(), PARENTS, {}, hours_per_week=10, ai_hours={NODE.id: 45}
+    )
+
+    assert [(step.skill, step.hours, step.ai_estimated) for step in path.steps] == [
+        (JAVASCRIPT, 30, False),
+        (NODE, 45, True),
+    ]
+    assert path.total_weeks == 8

@@ -2,7 +2,8 @@
 
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from fastapi import UploadFile
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from learnpath.models import Distance, ProfileBase
 
@@ -10,12 +11,6 @@ MIN_LEVEL = 1
 MAX_LEVEL = 5
 
 Level = Annotated[int, Field(ge=MIN_LEVEL, le=MAX_LEVEL)]
-
-
-class ProfileCreate(ProfileBase):
-    """The "create profile" form."""
-
-    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class SkillLevelUpdate(BaseModel):
@@ -28,6 +23,30 @@ class SkillAdd(SkillLevelUpdate):
     """The "add skill" form."""
 
     skill_id: int
+
+
+class ProfileCreate(ProfileBase):
+    """The "create profile" form, optionally with skills read from a résumé."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    skill_levels: list[SkillAdd] = Field(default_factory=list)
+
+    @field_validator("skill_levels", mode="before")
+    @classmethod
+    def _parse_skill_levels(cls, value: object) -> object:
+        """Turn the form's `"<skill id>:<level>"` choices into skills; blank means "skip"."""
+        if not isinstance(value, list):
+            return value
+        keys = ("skill_id", "level")
+        return [dict(zip(keys, item.split(":", 1), strict=False)) for item in value if item]
+
+
+class ResumeUpload(BaseModel):
+    """The "read my résumé" form: a PDF, pasted text, or both."""
+
+    file: UploadFile | None = None
+    text: str = ""
 
 
 class GoalSkillsAdd(BaseModel):

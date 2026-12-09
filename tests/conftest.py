@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from learnpath.config import Settings
-from learnpath.llm import GoalAdvisor
+from learnpath.llm import Advisor
 from learnpath.main import create_app
 
 VALID_PROFILE = {
@@ -42,7 +42,11 @@ class FakeLLM:
     def suggests(self, *picks: tuple[int, str], summary: str = "Focus on the backend.") -> None:
         """Answer with these `(skill id, reason)` suggestions."""
         skills = [{"skill_id": skill_id, "reason": reason} for skill_id, reason in picks]
-        self.answers_text(json.dumps({"summary": summary, "skills": skills}))
+        self.answers_json({"summary": summary, "skills": skills})
+
+    def answers_json(self, answer: dict[str, Any]) -> None:
+        """Answer with a message whose text is this JSON object."""
+        self.answers_text(json.dumps(answer))
 
     def answers_text(self, text: str, stop_reason: str = "end_turn") -> None:
         """Answer with a message whose text is `text`."""
@@ -89,18 +93,18 @@ def llm() -> FakeLLM:
 
 
 @pytest.fixture
-def advisor(llm: FakeLLM) -> GoalAdvisor:
+def advisor(llm: FakeLLM) -> Advisor:
     """A real advisor whose SDK client talks to the fake LLM instead of the network."""
     client = anthropic.Anthropic(
         api_key="not-a-real-key",
         max_retries=0,
         http_client=anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(llm)),
     )
-    return GoalAdvisor(client, model="claude-opus-5-5")
+    return Advisor(client, model="claude-opus-5-5")
 
 
 @pytest.fixture
-def app(settings: Settings, advisor: GoalAdvisor) -> FastAPI:
+def app(settings: Settings, advisor: Advisor) -> FastAPI:
     """An application backed by the throwaway database and the fake LLM."""
     return create_app(settings, advisor)
 

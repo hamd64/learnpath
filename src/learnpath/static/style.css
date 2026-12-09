@@ -416,6 +416,35 @@ progress {
   width: 50%;
 }
 
+/* Résumé import */
+
+.card.notice-ok {
+  border-color: #a7e3bd;
+  background: var(--success-soft);
+  box-shadow: none;
+}
+
+.optional {
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+input[type="file"] {
+  width: 100%;
+  font: inherit;
+}
+
+/* The create form widens to fit the table of skills read from a résumé. */
+
+.stacked-form:has(#draft-skills table),
+.stacked-form.notice-ok {
+  max-width: none;
+}
+
+#draft-skills table {
+  margin-bottom: 0.5rem;
+}
+
 /* Advisor suggestions */
 
 #advisor form + form {

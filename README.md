@@ -23,9 +23,10 @@ so they survive a restart. Set `LEARNPATH_DATABASE_URL` to use a different file.
 
 ## Assistant (optional)
 
-The gap page can ask Claude to suggest goal skills. Copy `.env.example` to `.env` and set
-`ANTHROPIC_API_KEY`. Without a key, or when a call fails, the page says so and the manual
-skill picker keeps working.
+Claude can help in three places: reading a résumé to pre-fill a new profile, suggesting goal
+skills on the gap page, and estimating study hours on the learning path. Copy `.env.example` to
+`.env` and set `ANTHROPIC_API_KEY`. Without a key, or when a call fails, the page says so and
+the manual way keeps working. A résumé is sent to the assistant but never stored.
 
 ## Checks
 

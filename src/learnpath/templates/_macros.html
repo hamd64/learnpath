@@ -22,7 +22,7 @@
 {% macro step_details(step) %}
 {% if step.builds_on %}Builds on {{ step.builds_on.name }}{% else %}Starting point{% endif %}
 · {{ distance_names[step.distance] }}
-· {{ plural(step.hours, "hour") }}
+· {{ plural(step.hours, "hour") }}{% if step.ai_estimated %} <span class="badge">AI estimate</span>{% endif %}
 {% endmacro %}
 
 {% macro skill_options(skills) %}

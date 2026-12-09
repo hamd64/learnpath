@@ -26,6 +26,7 @@ class PathStep:
     builds_on: Skill | None
     distance: Distance
     hours: int
+    ai_estimated: bool
     start_week: int
     end_week: int
 
@@ -92,6 +93,7 @@ def build_path(
     parents: Mapping[int, int | None],
     stack_tiers: StackTiers,
     hours_per_week: int,
+    ai_hours: Mapping[int, int] | None = None,
 ) -> LearningPath:
     """Order the missing skills and schedule them at `hours_per_week`.
 
@@ -99,14 +101,16 @@ def build_path(
     always comes after the missing skills it builds on, and a chain of
     related skills stays together. Each step's hours depend on how far the
     skill is from what the learner knows by then, earlier steps included;
-    see `distance_to_known`.
+    see `distance_to_known`. `ai_hours` maps skill ids to hours estimated by
+    the assistant, which replace the distance-based hours for those skills.
     """
     steps: list[PathStep] = []
+    ai_hours = ai_hours or {}
     known = set(known_ids)
     hours_done = 0
     for position, (skill, builds_on) in enumerate(_ordered(missing, parents), start=1):
         distance = distance_to_known(skill.id, known, parents, stack_tiers)
-        hours = HOURS_BY_DISTANCE[distance]
+        hours = ai_hours.get(skill.id, HOURS_BY_DISTANCE[distance])
         steps.append(
             PathStep(
                 position=position,
@@ -114,6 +118,7 @@ def build_path(
                 builds_on=builds_on,
                 distance=distance,
                 hours=hours,
+                ai_estimated=skill.id in ai_hours,
                 start_week=hours_done // hours_per_week + 1,
                 end_week=math.ceil((hours_done + hours) / hours_per_week),
             )

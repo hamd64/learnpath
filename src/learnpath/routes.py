@@ -7,20 +7,26 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 
 from learnpath import services
 from learnpath.db import SessionDep
-from learnpath.llm import AdvisorError, GoalAdvisor
+from learnpath.llm import Advisor, AdvisorError
 from learnpath.models import GoalType, Profile
-from learnpath.schemas import GoalSkillsAdd, ProfileCreate, SkillAdd, SkillLevelUpdate
+from learnpath.schemas import (
+    GoalSkillsAdd,
+    ProfileCreate,
+    ResumeUpload,
+    SkillAdd,
+    SkillLevelUpdate,
+)
 from learnpath.templating import templates
 
 router = APIRouter()
 
 
-def get_advisor(request: Request) -> GoalAdvisor:
+def get_advisor(request: Request) -> Advisor:
     """Return the app's goal advisor."""
     return request.app.state.advisor
 
 
-AdvisorDep = Annotated[GoalAdvisor, Depends(get_advisor)]
+AdvisorDep = Annotated[Advisor, Depends(get_advisor)]
 
 
 def _redirect_to_profile(profile_id: int) -> RedirectResponse:
@@ -50,6 +56,15 @@ def _gap_context(session: SessionDep, profile: Profile) -> dict[str, object]:
     }
 
 
+def _path_context(session: SessionDep, profile: Profile) -> dict[str, object]:
+    """Build what the learning path page shows for a profile."""
+    return {
+        "profile": profile,
+        "path": services.get_learning_path(session, profile),
+        "reasons": {estimate.skill_id: estimate.reason for estimate in profile.hour_estimates},
+    }
+
+
 @router.get("/", response_class=HTMLResponse)
 def index(request: Request, session: SessionDep) -> HTMLResponse:
     """List every profile."""
@@ -61,6 +76,23 @@ def index(request: Request, session: SessionDep) -> HTMLResponse:
 def new_profile(request: Request) -> HTMLResponse:
     """Show the "create profile" form."""
     return templates.TemplateResponse(request, "profile_form.html", {"goal_types": list(GoalType)})
+
+
+@router.post("/profiles/new/resume", response_class=HTMLResponse)
+def read_resume(
+    request: Request,
+    session: SessionDep,
+    advisor: AdvisorDep,
+    data: Annotated[ResumeUpload, Form()],
+) -> HTMLResponse:
+    """Show the "create profile" form filled in from a résumé, or why it could not be read."""
+    context: dict[str, object] = {"goal_types": list(GoalType)}
+    pdf = data.file.file.read(services.MAX_RESUME_BYTES + 1) if data.file else None
+    try:
+        context["draft"] = services.draft_profile_from_resume(session, advisor, pdf, data.text)
+    except (services.ResumeError, AdvisorError) as exc:
+        context["resume_error"] = str(exc)
+    return templates.TemplateResponse(request, "profile_form.html", context)
 
 
 @router.post("/profiles")
@@ -150,8 +182,29 @@ def remove_goal_skill(session: SessionDep, profile_id: int, skill_id: int) -> Re
 def show_path(request: Request, session: SessionDep, profile_id: int) -> HTMLResponse:
     """Show the ordered steps that close the profile's gap."""
     profile = services.get_profile(session, profile_id)
-    context = {"profile": profile, "path": services.get_learning_path(session, profile)}
+    return templates.TemplateResponse(request, "path.html", _path_context(session, profile))
+
+
+@router.post("/profiles/{profile_id}/path/estimates", response_class=HTMLResponse)
+def estimate_path_hours(
+    request: Request, session: SessionDep, advisor: AdvisorDep, profile_id: int
+) -> HTMLResponse:
+    """Show the path with the advisor's hours, or why it could not estimate them."""
+    profile = services.get_profile(session, profile_id)
+    advisor_error = None
+    try:
+        services.estimate_path_hours(session, profile, advisor)
+    except AdvisorError as exc:
+        advisor_error = str(exc)
+    context = _path_context(session, profile) | {"advisor_error": advisor_error}
     return templates.TemplateResponse(request, "path.html", context)
+
+
+@router.post("/profiles/{profile_id}/path/estimates/delete")
+def clear_hour_estimates(session: SessionDep, profile_id: int) -> RedirectResponse:
+    """Go back to the standard hours for every step."""
+    services.clear_hour_estimates(session, profile_id)
+    return RedirectResponse(f"/profiles/{profile_id}/path", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/profiles/{profile_id}/progress", response_class=HTMLResponse)

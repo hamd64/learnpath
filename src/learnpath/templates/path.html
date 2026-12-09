@@ -6,6 +6,14 @@
 {% block content %}
 {% with active = "path" %}{% include "_profile_header.html" %}{% endwith %}
 
+{% if advisor_error %}
+<section class="card notice" id="advisor-error">
+  <h2>Hours were not estimated</h2>
+  <p>{{ advisor_error }}</p>
+  <p class="muted">Nothing was changed. The path below keeps the hours it had.</p>
+</section>
+{% endif %}
+
 <section class="card">
   <h2>Learning path</h2>
 
@@ -36,6 +44,9 @@
       <div>
         <h3>{{ step.skill.name }}</h3>
         <p class="muted">{{ step_details(step) }}</p>
+        {% if step.ai_estimated and reasons.get(step.skill.id) %}
+        <p class="hint">{{ reasons[step.skill.id] }}</p>
+        {% endif %}
       </div>
       <p class="when">{{ weeks(step) }}</p>
     </li>
@@ -51,12 +62,27 @@
 </section>
 
 {% if path.steps %}
-<p class="hint">
-  Hours depend on how close a skill is to what you already know: 10 for close, 20 for related,
-  30 for a new area. Closeness comes from the skill graph and, between languages, from the
-  stack tiers table. Earlier steps count as known. The path follows your gap analysis, so it updates when your
-  skills or goal skills change.
-</p>
+{% set has_estimates = path.steps|selectattr("ai_estimated")|list %}
+<section class="card" id="estimates">
+  <h2>Hours <span class="badge">AI</span></h2>
+  <p class="muted">
+    Standard hours depend on how close a skill is to what you already know: 10 for close, 20 for
+    related, 30 for a new area. Closeness comes from the skill graph and, between languages, from
+    the stack tiers table. The assistant can estimate each step for you instead.
+  </p>
+  <div class="inline-form">
+    <form method="post" action="/profiles/{{ profile.id }}/path/estimates">
+      <button class="secondary" type="submit">
+        {{ "Estimate again" if has_estimates else "Estimate hours with AI" }}
+      </button>
+    </form>
+    {% if has_estimates %}
+    <form method="post" action="/profiles/{{ profile.id }}/path/estimates/delete">
+      <button class="danger" type="submit">Use standard hours</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
 
 <section class="card next-step">
   <div>

@@ -9,11 +9,20 @@ from pydantic import TypeAdapter
 from sqlmodel import Session, col, select
 
 from learnpath.gap import GapEntry, analyse_gap, prerequisite_ids
-from learnpath.llm import AdvisorRequest, CatalogueEntry, GoalAdvisor
+from learnpath.llm import (
+    Advisor,
+    CatalogueEntry,
+    GoalSkillsRequest,
+    HoursRequest,
+    ResumeRequest,
+    StepBrief,
+)
 from learnpath.models import (
+    MAX_NAME_LENGTH,
+    MAX_YEARS_EXPERIENCE,
     GoalSkill,
+    HourEstimate,
     Profile,
-    ProfileBase,
     ProfileSkill,
     Skill,
     StackTier,
@@ -22,7 +31,10 @@ from learnpath.models import (
 from learnpath.path import LearningPath, StackTiers, build_path
 from learnpath.progress import DoneStep, Progress, check_progress
 from learnpath.schemas import (
+    MAX_LEVEL,
+    MIN_LEVEL,
     GoalSkillsAdd,
+    ProfileCreate,
     SkillAdd,
     SkillLevelUpdate,
     SkillRecord,
@@ -33,8 +45,38 @@ _skill_records = TypeAdapter(list[SkillRecord])
 _stack_tier_records = TypeAdapter(list[StackTierRecord])
 
 
+MAX_RESUME_BYTES = 5 * 1024 * 1024
+MAX_RESUME_CHARACTERS = 50_000
+PDF_SIGNATURE = b"%PDF-"
+
+MIN_STEP_HOURS = 5
+MAX_STEP_HOURS = 120
+
+
 class NotFoundError(LookupError):
     """Raised when a profile or skill does not exist."""
+
+
+class ResumeError(ValueError):
+    """Raised when a submitted résumé cannot be used; the message is safe to show a user."""
+
+
+@dataclass(frozen=True, slots=True)
+class DraftSkill:
+    """A catalogue skill the assistant found in a résumé."""
+
+    skill: Skill
+    level: int
+    evidence: str
+
+
+@dataclass(frozen=True, slots=True)
+class ProfileDraft:
+    """Values read from a résumé, offered to the user to review before saving."""
+
+    name: str
+    years_experience: int | None
+    skills: tuple[DraftSkill, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -97,13 +139,59 @@ def get_profile(session: Session, profile_id: int) -> Profile:
     return profile
 
 
-def create_profile(session: Session, data: ProfileBase) -> Profile:
-    """Store a new profile."""
+def create_profile(session: Session, data: ProfileCreate) -> Profile:
+    """Store a new profile, with any skills submitted alongside it."""
+    for skill in data.skill_levels:
+        _get_skill(session, skill.skill_id)
     profile = Profile.model_validate(data)
     session.add(profile)
+    session.flush()
+    for skill in data.skill_levels:
+        entry = ProfileSkill(profile_id=profile.id, skill_id=skill.skill_id, level=skill.level)
+        session.merge(entry)
     session.commit()
     session.refresh(profile)
     return profile
+
+
+def draft_profile_from_resume(
+    session: Session, advisor: Advisor, pdf: bytes | None, text: str
+) -> ProfileDraft:
+    """Ask the advisor to read a résumé and return values for the create form.
+
+    Nothing is stored. Raises `ResumeError` when the résumé cannot be used
+    and `AdvisorError` when the advisor fails.
+    """
+    text = text.strip()
+    if pdf is None and not text:
+        raise ResumeError("Choose a PDF or paste your résumé as text.")
+    if pdf is not None and not pdf.startswith(PDF_SIGNATURE):
+        raise ResumeError("That file is not a PDF. Upload a PDF or paste the text instead.")
+    if pdf is not None and len(pdf) > MAX_RESUME_BYTES:
+        raise ResumeError("That PDF is larger than 5 MB. Paste the text instead.")
+    if len(text) > MAX_RESUME_CHARACTERS:
+        raise ResumeError("That text is longer than 50,000 characters. Paste a shorter version.")
+
+    skills = {skill.id: skill for skill in session.exec(select(Skill).order_by(Skill.name))}
+    names = {skill.id: skill.name for skill in skills.values()}
+    answer = advisor.read_resume(ResumeRequest(pdf, text, _catalogue(skills.values(), names)))
+    # Keyed by skill id, so a skill the advisor repeats is kept once. Levels and years
+    # outside the form's limits are pulled back inside them.
+    found = {
+        entry.skill_id: DraftSkill(
+            skill=skills[entry.skill_id],
+            level=min(max(entry.level, MIN_LEVEL), MAX_LEVEL),
+            evidence=entry.evidence,
+        )
+        for entry in answer.skills
+        if entry.skill_id in skills
+    }
+    years = min(answer.years_experience, MAX_YEARS_EXPERIENCE)
+    return ProfileDraft(
+        name=answer.name.strip()[:MAX_NAME_LENGTH],
+        years_experience=years if years > 0 else None,
+        skills=tuple(sorted(found.values(), key=lambda entry: entry.skill.name)),
+    )
 
 
 def list_available_skills(session: Session, profile: Profile) -> Sequence[Skill]:
@@ -153,9 +241,7 @@ def add_goal_skills(session: Session, profile_id: int, data: GoalSkillsAdd) -> N
     session.commit()
 
 
-def suggest_goal_skills(
-    session: Session, profile: Profile, advisor: GoalAdvisor
-) -> GoalSuggestions:
+def suggest_goal_skills(session: Session, profile: Profile, advisor: Advisor) -> GoalSuggestions:
     """Ask the advisor which skills the profile's goal needs.
 
     Only skills not yet in the goal are offered to the advisor, and anything
@@ -163,17 +249,13 @@ def suggest_goal_skills(
     the advisor fails.
     """
     candidates = {skill.id: skill for skill in list_available_goal_skills(session, profile)}
-    names = dict(session.exec(select(Skill.id, Skill.name)).all())
-    request = AdvisorRequest(
+    request = GoalSkillsRequest(
         goal_type=profile.goal_type.value,
         goal_description=profile.goal_description,
         years_experience=profile.years_experience,
-        known_skills=[f"{entry.skill.name} (level {entry.level})" for entry in profile.skills],
+        known_skills=_known_skills(profile),
         goal_skills=[entry.skill.name for entry in profile.goal_skills],
-        catalogue=[
-            CatalogueEntry(skill.id, skill.name, names.get(skill.parent_id))
-            for skill in candidates.values()
-        ],
+        catalogue=_catalogue(candidates.values(), _skill_names(session)),
     )
     answer = advisor.suggest_skills(request)
     # Keyed by skill id, so a skill the advisor repeats is kept once.
@@ -206,8 +288,73 @@ def get_learning_path(session: Session, profile: Profile) -> LearningPath:
     missing = [entry.skill for entry in get_gap(profile) if entry.missing]
     known_ids = {entry.skill_id for entry in profile.skills}
     return build_path(
-        missing, known_ids, _parent_ids(session), _stack_tiers(session), profile.hours_per_week
+        missing,
+        known_ids,
+        _parent_ids(session),
+        _stack_tiers(session),
+        profile.hours_per_week,
+        ai_hours={estimate.skill_id: estimate.hours for estimate in profile.hour_estimates},
     )
+
+
+def estimate_path_hours(session: Session, profile: Profile, advisor: Advisor) -> None:
+    """Ask the advisor for study hours for each step of the path and store them.
+
+    Estimates for skills outside the path are ignored and hours are kept
+    within sensible bounds. Raises `AdvisorError` when the advisor fails, in
+    which case the stored estimates are left as they were.
+    """
+    path = get_learning_path(session, profile)
+    request = HoursRequest(
+        goal_description=profile.goal_description,
+        years_experience=profile.years_experience,
+        known_skills=_known_skills(profile),
+        steps=[
+            StepBrief(
+                skill_id=step.skill.id,
+                name=step.skill.name,
+                builds_on=step.builds_on.name if step.builds_on else None,
+                default_hours=step.hours,
+            )
+            for step in path.steps
+        ],
+    )
+    answer = advisor.estimate_hours(request)
+    step_ids = {step.skill.id for step in path.steps}
+    for estimate in answer.estimates:
+        if estimate.skill_id in step_ids:
+            session.merge(
+                HourEstimate(
+                    profile_id=profile.id,
+                    skill_id=estimate.skill_id,
+                    hours=min(max(estimate.hours, MIN_STEP_HOURS), MAX_STEP_HOURS),
+                    reason=estimate.reason,
+                )
+            )
+    session.commit()
+
+
+def clear_hour_estimates(session: Session, profile_id: int) -> None:
+    """Forget the advisor's hours, so the path goes back to distance-based hours."""
+    profile = get_profile(session, profile_id)
+    for estimate in profile.hour_estimates:
+        session.delete(estimate)
+    session.commit()
+
+
+def _known_skills(profile: Profile) -> list[str]:
+    """Describe the profile's skills for the advisor."""
+    return [f"{entry.skill.name} (level {entry.level})" for entry in profile.skills]
+
+
+def _skill_names(session: Session) -> dict[int, str]:
+    """Return every skill's name by id."""
+    return dict(session.exec(select(Skill.id, Skill.name)).all())
+
+
+def _catalogue(skills: Collection[Skill], names: dict[int, str]) -> list[CatalogueEntry]:
+    """Describe skills for the advisor; `names` gives each parent's name."""
+    return [CatalogueEntry(skill.id, skill.name, names.get(skill.parent_id)) for skill in skills]
 
 
 def get_progress(session: Session, profile: Profile) -> Progress:

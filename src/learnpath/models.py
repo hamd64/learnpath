@@ -5,6 +5,9 @@ from enum import StrEnum
 
 from sqlmodel import Field, Relationship, SQLModel
 
+MAX_NAME_LENGTH = 100
+MAX_YEARS_EXPERIENCE = 60
+
 
 class GoalType(StrEnum):
     """What kind of goal a profile is working towards."""
@@ -41,8 +44,8 @@ class StackTier(SQLModel, table=True):
 class ProfileBase(SQLModel):
     """Profile fields shared by the create form and the database table."""
 
-    name: str = Field(min_length=1, max_length=100)
-    years_experience: int = Field(ge=0, le=60)
+    name: str = Field(min_length=1, max_length=MAX_NAME_LENGTH)
+    years_experience: int = Field(ge=0, le=MAX_YEARS_EXPERIENCE)
     hours_per_week: int = Field(ge=1, le=168)
     goal_type: GoalType
     goal_description: str = Field(min_length=1, max_length=1000)
@@ -56,6 +59,9 @@ class Profile(ProfileBase, table=True):
     skills: list["ProfileSkill"] = Relationship(back_populates="profile", cascade_delete=True)
     goal_skills: list["GoalSkill"] = Relationship(back_populates="profile", cascade_delete=True)
     tracked_steps: list["TrackedStep"] = Relationship(back_populates="profile", cascade_delete=True)
+    hour_estimates: list["HourEstimate"] = Relationship(
+        back_populates="profile", cascade_delete=True
+    )
 
 
 class ProfileSkill(SQLModel, table=True):
@@ -88,3 +94,14 @@ class TrackedStep(SQLModel, table=True):
 
     profile: Profile = Relationship(back_populates="tracked_steps")
     skill: Skill = Relationship()
+
+
+class HourEstimate(SQLModel, table=True):
+    """The assistant's study-hours estimate for one skill on a profile's path."""
+
+    profile_id: int = Field(foreign_key="profile.id", primary_key=True)
+    skill_id: int = Field(foreign_key="skill.id", primary_key=True)
+    hours: int
+    reason: str
+
+    profile: Profile = Relationship(back_populates="hour_estimates")

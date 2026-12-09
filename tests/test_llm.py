@@ -5,10 +5,10 @@ import logging
 import httpx2
 import pytest
 
-from learnpath.llm import AdvisorError, AdvisorRequest, CatalogueEntry, GoalAdvisor
+from learnpath.llm import Advisor, AdvisorError, CatalogueEntry, GoalSkillsRequest
 from tests.conftest import FakeLLM
 
-REQUEST = AdvisorRequest(
+REQUEST = GoalSkillsRequest(
     goal_type="role",
     goal_description="Become a backend engineer",
     years_experience=3,
@@ -21,7 +21,7 @@ REQUEST = AdvisorRequest(
 )
 
 
-def test_returns_the_validated_suggestions(advisor: GoalAdvisor, llm: FakeLLM) -> None:
+def test_returns_the_validated_suggestions(advisor: Advisor, llm: FakeLLM) -> None:
     llm.suggests((75, "Python is the usual backend language."), summary="Start with Python.")
 
     answer = advisor.suggest_skills(REQUEST)
@@ -32,7 +32,7 @@ def test_returns_the_validated_suggestions(advisor: GoalAdvisor, llm: FakeLLM) -
     ]
 
 
-def test_request_carries_the_learner_and_the_catalogue(advisor: GoalAdvisor, llm: FakeLLM) -> None:
+def test_request_carries_the_learner_and_the_catalogue(advisor: Advisor, llm: FakeLLM) -> None:
     llm.suggests()
 
     advisor.suggest_skills(REQUEST)
@@ -60,7 +60,7 @@ def test_request_carries_the_learner_and_the_catalogue(advisor: GoalAdvisor, llm
     ],
 )
 def test_api_errors_become_advisor_errors(
-    advisor: GoalAdvisor, llm: FakeLLM, status_code: int, error_type: str, message: str
+    advisor: Advisor, llm: FakeLLM, status_code: int, error_type: str, message: str
 ) -> None:
     llm.fails_with_status(status_code, error_type)
 
@@ -76,7 +76,7 @@ def test_api_errors_become_advisor_errors(
     ],
 )
 def test_network_failures_become_advisor_errors(
-    advisor: GoalAdvisor, llm: FakeLLM, error: Exception, message: str
+    advisor: Advisor, llm: FakeLLM, error: Exception, message: str
 ) -> None:
     llm.raises(error)
 
@@ -92,27 +92,21 @@ def test_network_failures_become_advisor_errors(
         '{"summary": "Wrong type", "skills": [{"skill_id": "Python", "reason": "x"}]}',
     ],
 )
-def test_malformed_answers_become_advisor_errors(
-    advisor: GoalAdvisor, llm: FakeLLM, text: str
-) -> None:
+def test_malformed_answers_become_advisor_errors(advisor: Advisor, llm: FakeLLM, text: str) -> None:
     llm.answers_text(text)
 
     with pytest.raises(AdvisorError, match="not in the expected format"):
         advisor.suggest_skills(REQUEST)
 
 
-def test_refusal_with_an_answer_becomes_an_advisor_error(
-    advisor: GoalAdvisor, llm: FakeLLM
-) -> None:
+def test_refusal_with_an_answer_becomes_an_advisor_error(advisor: Advisor, llm: FakeLLM) -> None:
     llm.answers_text('{"summary": "", "skills": []}', stop_reason="refusal")
 
     with pytest.raises(AdvisorError, match="declined"):
         advisor.suggest_skills(REQUEST)
 
 
-def test_refusal_without_an_answer_becomes_an_advisor_error(
-    advisor: GoalAdvisor, llm: FakeLLM
-) -> None:
+def test_refusal_without_an_answer_becomes_an_advisor_error(advisor: Advisor, llm: FakeLLM) -> None:
     llm.answers_text("", stop_reason="refusal")
 
     with pytest.raises(AdvisorError):
@@ -121,13 +115,11 @@ def test_refusal_without_an_answer_becomes_an_advisor_error(
 
 def test_advisor_without_a_client_reports_it_is_not_set_up() -> None:
     with pytest.raises(AdvisorError, match="not set up"):
-        GoalAdvisor(client=None, model="claude-opus-5-5").suggest_skills(REQUEST)
+        Advisor(client=None, model="claude-opus-5-5").suggest_skills(REQUEST)
 
 
 @pytest.mark.parametrize("text", ['{"summary": "Start with', '{"summary": "Done", "skills": []}'])
-def test_cut_off_answer_becomes_an_advisor_error(
-    advisor: GoalAdvisor, llm: FakeLLM, text: str
-) -> None:
+def test_cut_off_answer_becomes_an_advisor_error(advisor: Advisor, llm: FakeLLM, text: str) -> None:
     llm.answers_text(text, stop_reason="max_tokens")
 
     with pytest.raises(AdvisorError):
@@ -135,7 +127,7 @@ def test_cut_off_answer_becomes_an_advisor_error(
 
 
 def test_failures_are_logged_without_request_data(
-    advisor: GoalAdvisor, llm: FakeLLM, caplog: pytest.LogCaptureFixture
+    advisor: Advisor, llm: FakeLLM, caplog: pytest.LogCaptureFixture
 ) -> None:
     llm.fails_with_status(401, "authentication_error")
 

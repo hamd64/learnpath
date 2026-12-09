@@ -143,6 +143,30 @@ Copy the block below once per decision.
 - **Commits:** `46b9dc4`
 - **Looking back:**
 
+### D8. Résumé fills in the create form for review, and is not stored
+
+- **When:** day 1
+- **Area:** agent feature
+- **Context:** typing in every skill and level is the slowest part of starting a profile.
+- **Options considered:** create the profile straight from the résumé; pre-fill the form and let the user review it.
+- **Choice:** Claude reads a PDF or pasted text and pre-fills name, experience and catalogue skills with levels; the user checks them and saves. The résumé is read in memory only.
+- **Why:** levels are a guess, so a person should confirm them, and a failed call just leaves the normal empty form. Trade-off: one extra screen.
+- **Agent's role:** I proposed saving in one go; the agent argued for review first and I agreed.
+- **Commits:**
+- **Looking back:**
+
+### D9. Optional AI hour estimates, stored, over the distance-based hours
+
+- **When:** day 1
+- **Area:** agent feature
+- **Context:** distance-based hours (D5) are the same for every learner at the same distance.
+- **Options considered:** ask the LLM on every path view; ask once on request and store the answer.
+- **Choice:** an "Estimate hours with AI" button stores one estimate and reason per step; steps without one keep the D5 hours.
+- **Why:** the path is recomputed on every view, so a call per view would be slow, costly and unstable. Stored estimates keep it fast, and a failed call changes nothing. Trade-off: estimates go stale until asked again.
+- **Agent's role:** my idea; the agent pointed out the per-view problem and designed the stored version.
+- **Commits:**
+- **Looking back:**
+
 ---
 
 ### Example
