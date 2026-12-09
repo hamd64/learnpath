@@ -36,8 +36,8 @@ The first command should list the commits for that decision. The second should s
 | | |
 |---|---|
 | Stack you built in | Python 3.12, FastAPI, SQLModel (SQLite), Pydantic |
-| Interface (API, CLI, UI, other) | |
-| Coding agent(s) and model(s) | |
+| Interface (API, CLI, UI, other) | UI: server-rendered HTML pages, no JavaScript |
+| Coding agent(s) and model(s) | Claude Code (Claude Fable 5.2) |
 | LLM used in the agent feature | |
 | Extensions built, if any | |
 
@@ -68,7 +68,31 @@ Copy the block below once per decision.
 - **Choice:** FastAPI with SQLModel.
 - **Why:** it is the simplest of the three to set up and reason about, and Pydantic validates LLM output, forms and settings with one tool. Trade-off: no built-in admin or batteries that Django would give.
 - **Agent's role:** I chose the stack and asked the agent to scaffold the project skeleton (package with an app factory, settings, database session, a hello page, one test, ruff, `CLAUDE.md` rules) and move `skills.json` into the package's `data/` folder, without building any features yet.
-- **Commits:** `bffb1db`
+- **Commits:** `bffb1db`, `bb2ea30`
+- **Looking back:**
+
+### D2. SQLite file, with the skill catalogue seeded into a table
+
+- **When:** day 1
+- **Area:** data
+- **Context:** profiles and their skills must survive a server restart, and a profile may only hold skills that exist in `skills.json`.
+- **Options considered:** a server database such as PostgreSQL; a SQLite file with the catalogue kept only in memory; a SQLite file with the catalogue copied into a table at startup.
+- **Choice:** a single SQLite file. On every startup `skills.json` is validated and inserted or updated in a `skill` table. Each skill on a profile is one row keyed by the (profile, skill) pair.
+- **Why:** a file on disk persists with nothing to install. With the catalogue in a table, profile skills point at real catalogue rows, and the pair key makes a duplicate skill on one profile impossible at the database level. Trade-offs: SQLite suits one server process only, and the JSON file is re-read on every start.
+- **Agent's role:** I asked the agent to set up the database so data survives a restart and to choose the idiomatic way. It proposed and built this design, added a test that starts the app twice on the same file, and explained the choices, which I reviewed before logging them.
+- **Commits:** `bb2ea30` (the code; tagged `Decision: D1` because this entry was logged one commit later), and the commit that adds this entry
+- **Looking back:**
+
+### D3. Pydantic form models, thin endpoints and a service layer
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the profile pages take input from plain HTML forms with no JavaScript, so every rule (level 1 to 5, required fields, known goal type) has to be enforced on the server.
+- **Options considered:** hand-written checks inside each endpoint; one Pydantic model per form, with the logic in service functions that the endpoints call.
+- **Choice:** one Pydantic model per form (create profile, add skill, change level). Endpoints only read the form, call one function in `services.py` and return a page or a redirect. A missing profile or skill raises one `NotFoundError` that is turned into a 404 page in one place, and every successful form post redirects back to the profile page.
+- **Why:** the rules are declared once and bad input is rejected with a readable error page before any application code runs. Logic in services can be tested and reused without HTTP. The redirect stops a page refresh from resubmitting a form. Trade-off: more small files than putting everything in the endpoints, and invalid input shows a separate error page instead of the form with inline messages.
+- **Agent's role:** I gave the agent the feature requirements and the `CLAUDE.md` rules (Pydantic for outside input, thin endpoints) and asked for the idiomatic approach. It built the forms, services, routes and tests, and explained its choices, which I reviewed before logging them.
+- **Commits:** `bb2ea30` (the code; tagged `Decision: D1` because this entry was logged one commit later), and the commit that adds this entry
 - **Looking back:**
 
 ---
