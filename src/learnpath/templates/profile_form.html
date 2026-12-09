@@ -43,6 +43,12 @@
   <div class="field">
     <label for="goal_description">Goal description</label>
     <textarea id="goal_description" name="goal_description" rows="3" maxlength="1000" required></textarea>
+    {# One example per goal type; the stylesheet shows the one for the ticked type. #}
+    {% for goal_type in goal_types %}
+    <p class="hint goal-example" data-goal-type="{{ goal_type.value }}">
+      Example: {{ goal_examples[goal_type] }}
+    </p>
+    {% endfor %}
   </div>
 
   <div class="actions">

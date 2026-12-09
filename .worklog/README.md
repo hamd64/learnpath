@@ -140,7 +140,7 @@ Copy the block below once per decision.
 - **Choice:** Claude suggests catalogue skills with a reason each; the user ticks which to add. Output is a Pydantic model, ids outside the catalogue are dropped, and all LLM code is in `llm.py`.
 - **Why:** it removes the hardest manual step and nothing depends on it: every failure becomes one `AdvisorError`, shown as a notice above the unchanged manual picker. Trade-off: one blocking call per request.
 - **Agent's role:** the agent proposed the scope and built it with a fake LLM transport for tests; I chose Anthropic as the provider.
-- **Commits:**
+- **Commits:** `46b9dc4`
 - **Looking back:**
 
 ---

@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 
 from learnpath.config import Settings
 from learnpath.main import create_app
+from learnpath.models import GoalType
+from learnpath.templating import GOAL_EXAMPLES
 from tests.conftest import VALID_PROFILE
 
 
@@ -30,6 +32,14 @@ def test_new_profile_form_offers_every_goal_type(client: TestClient) -> None:
     assert response.status_code == 200
     for goal_type in ("role", "project", "stack"):
         assert f'value="{goal_type}"' in response.text
+
+
+def test_new_profile_form_has_an_example_for_every_goal_type(client: TestClient) -> None:
+    page = client.get("/profiles/new").text
+
+    for goal_type in GoalType:
+        assert f'data-goal-type="{goal_type.value}"' in page
+        assert GOAL_EXAMPLES[goal_type] in page
 
 
 def test_create_profile_redirects_to_its_page(client: TestClient) -> None:

@@ -615,6 +615,18 @@ button.danger:hover {
   color: var(--accent-dark);
 }
 
+/* Only the example for the ticked goal type is shown. */
+
+.goal-example {
+  display: none;
+}
+
+form:has(input[value="role"]:checked) .goal-example[data-goal-type="role"],
+form:has(input[value="project"]:checked) .goal-example[data-goal-type="project"],
+form:has(input[value="stack"]:checked) .goal-example[data-goal-type="stack"] {
+  display: block;
+}
+
 .actions {
   display: flex;
   align-items: center;
