@@ -17,6 +17,9 @@ dependencies = [
     "pydantic-settings>=2.6",
 ]
 
+[project.scripts]
+learnpath = "learnpath.__main__:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.3",

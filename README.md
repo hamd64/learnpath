@@ -12,7 +12,7 @@ uv pip install -e ".[dev]"
 ## Run
 
 ```sh
-.venv/bin/uvicorn --factory learnpath.main:create_app --reload
+.venv/bin/learnpath
 ```
 
 The app is served at <http://127.0.0.1:8000>, with interactive API docs at `/docs`.

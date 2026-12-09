@@ -6,7 +6,7 @@ FastAPI + SQLModel app, `src` layout, package `learnpath`. Decisions are logged 
 
 ```sh
 uv pip install -e ".[dev]"
-.venv/bin/uvicorn --factory learnpath.main:create_app --reload
+.venv/bin/learnpath
 .venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/pytest
 ```

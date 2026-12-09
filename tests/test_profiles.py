@@ -15,6 +15,15 @@ def test_index_returns_ok(client: TestClient) -> None:
     assert "No profiles yet." in response.text
 
 
+def test_pages_link_to_a_stylesheet_that_is_served(client: TestClient) -> None:
+    page = client.get("/").text
+    stylesheet = client.get("/static/style.css")
+
+    assert 'rel="stylesheet" href="http://testserver/static/style.css"' in page
+    assert stylesheet.status_code == 200
+    assert stylesheet.headers["content-type"].startswith("text/css")
+
+
 def test_new_profile_form_offers_every_goal_type(client: TestClient) -> None:
     response = client.get("/profiles/new")
 

@@ -32,7 +32,7 @@
     <tr>
       <td>{{ entry.skill.name }}</td>
       <td>
-        <form method="post" action="/profiles/{{ profile.id }}/skills/{{ entry.skill_id }}">
+        <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/skills/{{ entry.skill_id }}">
           <select name="level" aria-label="Level for {{ entry.skill.name }}">
             {% for level in levels %}
             <option value="{{ level }}"{% if level == entry.level %} selected{% endif %}>{{ level }}</option>
@@ -43,7 +43,7 @@
       </td>
       <td>
         <form method="post" action="/profiles/{{ profile.id }}/skills/{{ entry.skill_id }}/delete">
-          <button type="submit">Remove</button>
+          <button class="danger" type="submit">Remove</button>
         </form>
       </td>
     </tr>
@@ -51,13 +51,13 @@
   </tbody>
 </table>
 {% else %}
-<p>No skills yet.</p>
+<p class="muted">No skills yet.</p>
 {% endif %}
 
 <h3>Add a skill</h3>
 
 {% if available_skills %}
-<form method="post" action="/profiles/{{ profile.id }}/skills">
+<form class="inline-form" method="post" action="/profiles/{{ profile.id }}/skills">
   <label for="skill_id">Skill</label>
   <select id="skill_id" name="skill_id" required>
     {% for skill in available_skills %}
@@ -73,6 +73,6 @@
   <button type="submit">Add skill</button>
 </form>
 {% else %}
-<p>Every skill in the catalogue is already on this profile.</p>
+<p class="muted">Every skill in the catalogue is already on this profile.</p>
 {% endif %}
 {% endblock %}

@@ -6,10 +6,11 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 
 from learnpath import services
-from learnpath.config import Settings, get_settings
+from learnpath.config import PACKAGE_DIR, Settings, get_settings
 from learnpath.db import create_tables, make_engine
 from learnpath.routes import router
 from learnpath.templating import templates
@@ -55,4 +56,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(services.NotFoundError, not_found)
     app.add_exception_handler(RequestValidationError, invalid_input)
     app.include_router(router)
+    app.mount("/static", StaticFiles(directory=PACKAGE_DIR / "static"), name="static")
     return app
+
+
+app = create_app()
