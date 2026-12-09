@@ -34,8 +34,8 @@ def test_path_orders_missing_skills_and_schedules_them(
     client: TestClient, profile_url: str
 ) -> None:
     next_js_id = skill_id_by_name(client.get(f"{profile_url}/gap").text, "Next.js")
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": next_js_id})
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": next_js_id})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
 
     page = client.get(f"{profile_url}/path").text
 
@@ -56,7 +56,7 @@ def test_path_orders_missing_skills_and_schedules_them(
 
 def test_path_skips_skills_the_profile_already_has(client: TestClient, profile_url: str) -> None:
     next_js_id = skill_id_by_name(client.get(f"{profile_url}/gap").text, "Next.js")
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": next_js_id})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": next_js_id})
 
     client.post(f"{profile_url}/skills", data={"skill_id": JAVASCRIPT_ID, "level": 3})
 
@@ -67,7 +67,7 @@ def test_path_skips_skills_the_profile_already_has(client: TestClient, profile_u
 
 
 def test_path_is_empty_when_nothing_is_missing(client: TestClient, profile_url: str) -> None:
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
     client.post(f"{profile_url}/skills", data={"skill_id": PYTHON_ID, "level": 2})
 
     page = client.get(f"{profile_url}/path").text
@@ -81,7 +81,7 @@ def test_gap_page_offers_the_path_only_when_something_is_missing(
 ) -> None:
     assert "Next: learning path" not in client.get(f"{profile_url}/gap").text
 
-    response = client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    response = client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
 
     assert "Next: learning path" in response.text
 

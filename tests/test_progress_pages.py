@@ -45,8 +45,8 @@ def started_url(client: TestClient, profile_url: str) -> str:
     At 6 hours per week: JavaScript is a new area (30 hours); Node.js and Python are
     then close (10 hours each), so the path takes 50 hours, or 9 weeks.
     """
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": NODE_ID})
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": NODE_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
     client.post(f"{profile_url}/progress/plan")
     return f"{profile_url}/progress"
 
@@ -65,7 +65,7 @@ def test_progress_without_a_path_points_to_gap_analysis(
 
 
 def test_progress_offers_to_start_the_path(client: TestClient, profile_url: str) -> None:
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": NODE_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": NODE_ID})
 
     page = client.get(f"{profile_url}/progress").text
 
@@ -125,7 +125,7 @@ def test_reopening_a_step_puts_it_back_on_the_path(
 def test_new_goal_skill_shows_as_a_path_change(
     client: TestClient, profile_url: str, started_url: str
 ) -> None:
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": SQL_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": SQL_ID})
 
     page = client.get(started_url).text
 
@@ -161,7 +161,7 @@ def test_skill_added_to_the_profile_by_hand_drops_its_step(
 def test_accepting_the_new_plan_clears_the_change_notice(
     client: TestClient, profile_url: str, started_url: str
 ) -> None:
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": SQL_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": SQL_ID})
     client.post(f"{profile_url}/goal-skills/{PYTHON_ID}/delete")
 
     response = client.post(f"{started_url}/plan")
@@ -175,7 +175,7 @@ def test_done_steps_survive_a_path_change(
     client: TestClient, profile_url: str, started_url: str
 ) -> None:
     client.post(f"{started_url}/{JAVASCRIPT_ID}/complete", data={"level": 3})
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": SQL_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": SQL_ID})
 
     page = client.post(f"{started_url}/plan").text
 
@@ -198,7 +198,7 @@ def test_progress_survives_a_restart(settings: Settings) -> None:
         profile_url = first_run.post(
             "/profiles", data=VALID_PROFILE, follow_redirects=False
         ).headers["location"]
-        first_run.post(f"{profile_url}/goal-skills", data={"skill_id": NODE_ID})
+        first_run.post(f"{profile_url}/goal-skills", data={"skill_ids": NODE_ID})
         first_run.post(f"{profile_url}/progress/plan")
         first_run.post(f"{profile_url}/progress/{JAVASCRIPT_ID}/complete", data={"level": 3})
 

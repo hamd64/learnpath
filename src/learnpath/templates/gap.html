@@ -22,6 +22,46 @@
 
 {% set total = missing|length + covered|length %}
 
+<section class="card{% if advisor_error %} notice{% endif %}" id="advisor">
+  <h2>Ask the assistant <span class="badge">AI</span></h2>
+
+  {% if advisor_error %}
+  <p id="advisor-error"><strong>No suggestions this time.</strong> {{ advisor_error }}</p>
+  <p class="muted">Nothing was changed. You can still pick goal skills by hand below, or try again.</p>
+  {% elif advice and advice.suggestions %}
+  <p id="advisor-summary">{{ advice.summary }}</p>
+  <form method="post" action="/profiles/{{ profile.id }}/goal-skills">
+    <ul class="suggestions" id="suggestions">
+      {% for suggestion in advice.suggestions %}
+      <li>
+        <label>
+          <input type="checkbox" name="skill_ids" value="{{ suggestion.skill.id }}" checked>
+          <span>
+            <strong>{{ suggestion.skill.name }}</strong>
+            <span class="muted">{{ suggestion.reason }}</span>
+          </span>
+        </label>
+      </li>
+      {% endfor %}
+    </ul>
+    <button type="submit">Add selected to goal</button>
+  </form>
+  {% elif advice %}
+  <p id="advisor-summary">{{ advice.summary }}</p>
+  <p class="muted">The assistant had no new skills to suggest. You can still pick skills by hand below.</p>
+  {% else %}
+  <p class="muted">
+    Let the assistant read your goal and suggest skills from the catalogue. You choose which ones to add.
+  </p>
+  {% endif %}
+
+  <form method="post" action="/profiles/{{ profile.id }}/goal-suggestions">
+    <button class="{{ 'secondary' if advice or advisor_error else '' }}" type="submit">
+      {{ "Ask again" if advice or advisor_error else "Suggest skills for my goal" }}
+    </button>
+  </form>
+</section>
+
 <section class="card">
   <h2>Gap analysis</h2>
 
@@ -90,12 +130,12 @@
   </table>
   {% endif %}
 
-  <h3>Add a goal skill</h3>
+  <h3>Add a goal skill by hand</h3>
   {% if available_skills %}
   <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/goal-skills">
     <div class="field">
       <label for="skill_id">Skill</label>
-      <select id="skill_id" name="skill_id" required>
+      <select id="skill_id" name="skill_ids" required>
         {{ skill_options(available_skills) }}
       </select>
     </div>

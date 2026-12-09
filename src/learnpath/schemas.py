@@ -30,10 +30,10 @@ class SkillAdd(SkillLevelUpdate):
     skill_id: int
 
 
-class GoalSkillAdd(BaseModel):
-    """The "add goal skill" form."""
+class GoalSkillsAdd(BaseModel):
+    """The "add goal skills" form: one pick from the dropdown or several ticked suggestions."""
 
-    skill_id: int
+    skill_ids: list[int] = []
 
 
 class SkillRecord(BaseModel):

@@ -49,7 +49,7 @@ def test_gap_starts_empty(client: TestClient, profile_url: str) -> None:
 
 
 def test_added_goal_skill_is_missing(client: TestClient, profile_url: str) -> None:
-    response = client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    response = client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
 
     assert response.status_code == 200
     assert table_rows(response.text, "missing-skills") == {"Python": ("Missing", "Goal skill")}
@@ -59,7 +59,7 @@ def test_added_goal_skill_is_missing(client: TestClient, profile_url: str) -> No
 def test_adding_a_goal_skill_adds_its_prerequisites(client: TestClient, profile_url: str) -> None:
     next_js_id = skill_id_by_name(client.get(f"{profile_url}/gap").text, NEXT_JS)
 
-    response = client.post(f"{profile_url}/goal-skills", data={"skill_id": next_js_id})
+    response = client.post(f"{profile_url}/goal-skills", data={"skill_ids": next_js_id})
 
     assert table_rows(response.text, "missing-skills") == {
         "JavaScript": ("Missing", "Prerequisite of Node.js"),
@@ -71,7 +71,7 @@ def test_adding_a_goal_skill_adds_its_prerequisites(client: TestClient, profile_
 def test_skills_on_the_profile_are_not_missing(client: TestClient, profile_url: str) -> None:
     client.post(f"{profile_url}/skills", data={"skill_id": SQL_ID, "level": 4})
 
-    response = client.post(f"{profile_url}/goal-skills", data={"skill_id": POSTGRESQL_ID})
+    response = client.post(f"{profile_url}/goal-skills", data={"skill_ids": POSTGRESQL_ID})
 
     assert table_rows(response.text, "missing-skills") == {"PostgreSQL": ("Missing", "Goal skill")}
     assert table_rows(response.text, "covered-skills") == {
@@ -83,7 +83,7 @@ def test_skills_on_the_profile_are_not_missing(client: TestClient, profile_url: 
 def test_gap_closes_when_the_skill_is_added_to_the_profile(
     client: TestClient, profile_url: str
 ) -> None:
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
 
     client.post(f"{profile_url}/skills", data={"skill_id": PYTHON_ID, "level": 2})
     page = client.get(f"{profile_url}/gap").text
@@ -93,7 +93,7 @@ def test_gap_closes_when_the_skill_is_added_to_the_profile(
 
 
 def test_remove_goal_skill_keeps_the_others(client: TestClient, profile_url: str) -> None:
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": POSTGRESQL_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": POSTGRESQL_ID})
 
     response = client.post(f"{profile_url}/goal-skills/{SQL_ID}/delete")
 
@@ -105,24 +105,26 @@ def test_goal_skill_is_no_longer_offered_once_added(client: TestClient, profile_
     option = f'<option value="{PYTHON_ID}">Python</option>'
     assert option in client.get(f"{profile_url}/gap").text
 
-    response = client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    response = client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
 
     assert option not in response.text
 
 
 def test_adding_a_goal_skill_twice_keeps_one_entry(client: TestClient, profile_url: str) -> None:
-    client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
 
-    response = client.post(f"{profile_url}/goal-skills", data={"skill_id": PYTHON_ID})
+    response = client.post(f"{profile_url}/goal-skills", data={"skill_ids": PYTHON_ID})
 
     assert table_rows(response.text, "missing-skills") == {"Python": ("Missing", "Goal skill")}
 
 
 def test_goal_skill_errors(client: TestClient, profile_url: str) -> None:
     assert client.get("/profiles/999/gap").status_code == 404
-    assert client.post("/profiles/999/goal-skills", data={"skill_id": PYTHON_ID}).status_code == 404
-    assert client.post(f"{profile_url}/goal-skills", data={"skill_id": 999_999}).status_code == 404
-    assert client.post(f"{profile_url}/goal-skills", data={"skill_id": "x"}).status_code == 422
+    assert (
+        client.post("/profiles/999/goal-skills", data={"skill_ids": PYTHON_ID}).status_code == 404
+    )
+    assert client.post(f"{profile_url}/goal-skills", data={"skill_ids": 999_999}).status_code == 404
+    assert client.post(f"{profile_url}/goal-skills", data={"skill_ids": "x"}).status_code == 422
     assert client.post(f"{profile_url}/goal-skills/{PYTHON_ID}/delete").status_code == 404
 
 
@@ -131,7 +133,7 @@ def test_goal_skills_survive_a_restart(settings: Settings) -> None:
         profile_url = first_run.post(
             "/profiles", data=VALID_PROFILE, follow_redirects=False
         ).headers["location"]
-        first_run.post(f"{profile_url}/goal-skills", data={"skill_id": NODE_ID})
+        first_run.post(f"{profile_url}/goal-skills", data={"skill_ids": NODE_ID})
 
     with TestClient(create_app(settings)) as second_run:
         page = second_run.get(f"{profile_url}/gap").text

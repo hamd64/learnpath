@@ -1,6 +1,7 @@
 """Business logic for profiles: skills, goals, learning path and progress."""
 
 from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from pydantic import TypeAdapter
 from sqlmodel import Session, col, select
 
 from learnpath.gap import GapEntry, analyse_gap, prerequisite_ids
+from learnpath.llm import AdvisorRequest, CatalogueEntry, GoalAdvisor
 from learnpath.models import (
     GoalSkill,
     Profile,
@@ -20,7 +22,7 @@ from learnpath.models import (
 from learnpath.path import LearningPath, StackTiers, build_path
 from learnpath.progress import DoneStep, Progress, check_progress
 from learnpath.schemas import (
-    GoalSkillAdd,
+    GoalSkillsAdd,
     SkillAdd,
     SkillLevelUpdate,
     SkillRecord,
@@ -33,6 +35,22 @@ _stack_tier_records = TypeAdapter(list[StackTierRecord])
 
 class NotFoundError(LookupError):
     """Raised when a profile or skill does not exist."""
+
+
+@dataclass(frozen=True, slots=True)
+class Suggestion:
+    """A catalogue skill the advisor recommends for a goal."""
+
+    skill: Skill
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class GoalSuggestions:
+    """The advisor's recommendations, reduced to skills the catalogue really has."""
+
+    summary: str
+    suggestions: tuple[Suggestion, ...]
 
 
 def load_skill_records(path: Path) -> list[SkillRecord]:
@@ -124,13 +142,47 @@ def list_available_goal_skills(session: Session, profile: Profile) -> Sequence[S
     return _skills_excluding(session, {entry.skill_id for entry in profile.goal_skills})
 
 
-def add_goal_skill(session: Session, profile_id: int, data: GoalSkillAdd) -> None:
-    """Add a skill to a profile's goal, together with its prerequisites from the graph."""
+def add_goal_skills(session: Session, profile_id: int, data: GoalSkillsAdd) -> None:
+    """Add skills to a profile's goal, together with their prerequisites from the graph."""
     profile = get_profile(session, profile_id)
-    skill = _get_skill(session, data.skill_id)
-    for skill_id in (skill.id, *prerequisite_ids(skill.id, _parent_ids(session))):
-        session.merge(GoalSkill(profile_id=profile.id, skill_id=skill_id))
+    parents = _parent_ids(session)
+    for picked_id in data.skill_ids:
+        skill = _get_skill(session, picked_id)
+        for skill_id in (skill.id, *prerequisite_ids(skill.id, parents)):
+            session.merge(GoalSkill(profile_id=profile.id, skill_id=skill_id))
     session.commit()
+
+
+def suggest_goal_skills(
+    session: Session, profile: Profile, advisor: GoalAdvisor
+) -> GoalSuggestions:
+    """Ask the advisor which skills the profile's goal needs.
+
+    Only skills not yet in the goal are offered to the advisor, and anything
+    it returns that is not among them is dropped. Raises `AdvisorError` when
+    the advisor fails.
+    """
+    candidates = {skill.id: skill for skill in list_available_goal_skills(session, profile)}
+    names = dict(session.exec(select(Skill.id, Skill.name)).all())
+    request = AdvisorRequest(
+        goal_type=profile.goal_type.value,
+        goal_description=profile.goal_description,
+        years_experience=profile.years_experience,
+        known_skills=[f"{entry.skill.name} (level {entry.level})" for entry in profile.skills],
+        goal_skills=[entry.skill.name for entry in profile.goal_skills],
+        catalogue=[
+            CatalogueEntry(skill.id, skill.name, names.get(skill.parent_id))
+            for skill in candidates.values()
+        ],
+    )
+    answer = advisor.suggest_skills(request)
+    # Keyed by skill id, so a skill the advisor repeats is kept once.
+    usable = {
+        pick.skill_id: Suggestion(skill=candidates[pick.skill_id], reason=pick.reason)
+        for pick in answer.skills
+        if pick.skill_id in candidates
+    }
+    return GoalSuggestions(summary=answer.summary, suggestions=tuple(usable.values()))
 
 
 def remove_goal_skill(session: Session, profile_id: int, skill_id: int) -> None:

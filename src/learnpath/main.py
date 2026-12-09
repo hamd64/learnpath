@@ -12,6 +12,7 @@ from sqlmodel import Session
 from learnpath import services
 from learnpath.config import PACKAGE_DIR, Settings, get_settings
 from learnpath.db import create_tables, make_engine
+from learnpath.llm import GoalAdvisor
 from learnpath.routes import router
 from learnpath.templating import templates
 
@@ -53,10 +54,15 @@ def _error_page(
     return templates.TemplateResponse(request, "error.html", context, status_code=status_code)
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    """Build and configure the application."""
+def create_app(settings: Settings | None = None, advisor: GoalAdvisor | None = None) -> FastAPI:
+    """Build and configure the application.
+
+    Tests pass their own `settings` and an `advisor` backed by a fake LLM.
+    """
+    settings = settings or get_settings()
     app = FastAPI(title="LearnPath", lifespan=lifespan)
-    app.state.settings = settings or get_settings()
+    app.state.settings = settings
+    app.state.advisor = advisor or GoalAdvisor.from_settings(settings)
     app.add_exception_handler(services.NotFoundError, not_found)
     app.add_exception_handler(RequestValidationError, invalid_input)
     app.include_router(router)

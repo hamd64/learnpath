@@ -38,7 +38,7 @@ The first command should list the commits for that decision. The second should s
 | Stack you built in | Python 3.12, FastAPI, SQLModel (SQLite), Pydantic |
 | Interface (API, CLI, UI, other) | UI: server-rendered HTML pages, no JavaScript |
 | Coding agent(s) and model(s) | Claude Code (Claude Fable 5.2) |
-| LLM used in the agent feature | |
+| LLM used in the agent feature | Claude Opus 5.5 through the Anthropic Python SDK |
 | Extensions built, if any | |
 
 ## Decisions
@@ -116,7 +116,7 @@ Copy the block below once per decision.
 - **Choice:** compute on each view in pure functions (`path.py`), prerequisites first. Hours depend on distance to the nearest known skill, from the skill graph and the organisers' stack tiers table: close 10, medium 20, far 30.
 - **Why:** a derived path can never be out of date when skills or the goal change, and needs no sync code. Relative hours reward related knowledge. Trade-off: three coarse tiers.
 - **Agent's role:** I asked the agent to pick the best options. It first built fixed hours (`093cadb`); I asked for hours relative to what the learner knows and pointed it to the stack tiers table.
-- **Commits:** `093cadb`
+- **Commits:** `093cadb`, `f3c8002`
 - **Looking back:**
 
 ### D6. Progress as a confirmed plan compared with the live path
@@ -128,6 +128,18 @@ Copy the block below once per decision.
 - **Choice:** one `TrackedStep` row per confirmed step, with a completion time. A pure function compares it with the live path to find added and dropped steps. Finishing a step puts the skill on the profile.
 - **Why:** the path stays derived, so a change shows up as a visible difference the user accepts. Trade-off: the user confirms changes by hand.
 - **Agent's role:** the agent proposed and built it after I approved moving on to progress.
+- **Commits:** `f3c8002`
+- **Looking back:**
+
+### D7. LLM suggests goal skills; the manual picker is the fallback
+
+- **When:** day 1
+- **Area:** agent feature
+- **Context:** the goal is free text, so the user had to know which skills it needs. The feature must also survive a failed LLM call.
+- **Options considered:** LLM estimates hours or writes study tips; LLM suggests goal skills from the goal text.
+- **Choice:** Claude suggests catalogue skills with a reason each; the user ticks which to add. Output is a Pydantic model, ids outside the catalogue are dropped, and all LLM code is in `llm.py`.
+- **Why:** it removes the hardest manual step and nothing depends on it: every failure becomes one `AdvisorError`, shown as a notice above the unchanged manual picker. Trade-off: one blocking call per request.
+- **Agent's role:** the agent proposed the scope and built it with a fake LLM transport for tests; I chose Anthropic as the provider.
 - **Commits:**
 - **Looking back:**
 

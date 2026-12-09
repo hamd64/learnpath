@@ -1,6 +1,7 @@
 # LearnPath
 
-Hackathon entry built with FastAPI and SQLModel.
+Hackathon entry built in Python with FastAPI and SQLModel. It stores skill profiles, analyses the
+gap to a goal, plans a learning path, tracks progress, and uses Claude to suggest goal skills.
 
 ## Setup
 
@@ -20,6 +21,12 @@ The app is served at <http://127.0.0.1:8000>, with interactive API docs at `/doc
 Profiles are stored in `learnpath.db` (SQLite) in the directory you start the server from,
 so they survive a restart. Set `LEARNPATH_DATABASE_URL` to use a different file.
 
+## Assistant (optional)
+
+The gap page can ask Claude to suggest goal skills. Copy `.env.example` to `.env` and set
+`ANTHROPIC_API_KEY`. Without a key, or when a call fails, the page says so and the manual
+skill picker keeps working.
+
 ## Checks
 
 ```sh
@@ -36,6 +43,7 @@ so they survive a restart. Set `LEARNPATH_DATABASE_URL` to use a different file.
   - `services.py` — business logic called by the endpoints
   - `gap.py`, `path.py`, `progress.py` — gap analysis, learning path and progress check as pure functions
   - `routes.py` — HTML endpoints
+  - `llm.py` — the only module that talks to the LLM
 - `src/learnpath/templates/` — Jinja2 templates
 - `src/learnpath/data/` — seed data (`skills.json`, `stack_tiers.json`)
 - `tests/` — pytest suite
