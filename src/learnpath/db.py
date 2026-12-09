@@ -3,25 +3,26 @@
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
+from sqlalchemy import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
-from learnpath.config import get_settings
-
-engine = create_engine(
-    get_settings().database_url,
-    connect_args={"check_same_thread": False},
-)
+from learnpath import models  # noqa: F401  (importing registers the tables)
 
 
-def create_db_and_tables() -> None:
-    """Create every table registered on `SQLModel.metadata`."""
+def make_engine(database_url: str) -> Engine:
+    """Create an engine for the given SQLite URL."""
+    return create_engine(database_url, connect_args={"check_same_thread": False})
+
+
+def create_tables(engine: Engine) -> None:
+    """Create any tables that do not exist yet; existing data is left alone."""
     SQLModel.metadata.create_all(engine)
 
 
-def get_session() -> Iterator[Session]:
+def get_session(request: Request) -> Iterator[Session]:
     """Yield a session scoped to a single request."""
-    with Session(engine) as session:
+    with Session(request.app.state.engine) as session:
         yield session
 
 

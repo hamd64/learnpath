@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} · LearnPath{% endblock %}
+
+{% block content %}
+<h1>{{ title }}</h1>
+
+<ul>
+  {% for message in messages %}
+  <li>{{ message }}</li>
+  {% endfor %}
+</ul>
+
+<p><a href="/">Back to profiles</a></p>
+{% endblock %}

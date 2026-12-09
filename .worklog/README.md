@@ -68,7 +68,7 @@ Copy the block below once per decision.
 - **Choice:** FastAPI with SQLModel.
 - **Why:** it is the simplest of the three to set up and reason about, and Pydantic validates LLM output, forms and settings with one tool. Trade-off: no built-in admin or batteries that Django would give.
 - **Agent's role:** I chose the stack and asked the agent to scaffold the project skeleton (package with an app factory, settings, database session, a hello page, one test, ruff, `CLAUDE.md` rules) and move `skills.json` into the package's `data/` folder, without building any features yet.
-- **Commits:**
+- **Commits:** `bffb1db`
 - **Looking back:**
 
 ---

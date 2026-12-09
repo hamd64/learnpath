@@ -17,6 +17,9 @@ uv pip install -e ".[dev]"
 
 The app is served at <http://127.0.0.1:8000>, with interactive API docs at `/docs`.
 
+Profiles are stored in `learnpath.db` (SQLite) in the directory you start the server from,
+so they survive a restart. Set `LEARNPATH_DATABASE_URL` to use a different file.
+
 ## Checks
 
 ```sh
@@ -28,6 +31,10 @@ The app is served at <http://127.0.0.1:8000>, with interactive API docs at `/doc
 ## Layout
 
 - `src/learnpath/` — application package
+  - `models.py` — database tables
+  - `schemas.py` — Pydantic models for forms and JSON files
+  - `services.py` — business logic called by the endpoints
+  - `routes.py` — HTML endpoints
 - `src/learnpath/templates/` — Jinja2 templates
 - `src/learnpath/data/` — seed data (`skills.json`)
 - `tests/` — pytest suite

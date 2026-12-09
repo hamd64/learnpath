@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}New profile · LearnPath{% endblock %}
+
+{% block content %}
+<h1>Create a profile</h1>
+
+<form method="post" action="/profiles">
+  <p>
+    <label for="name">Name</label><br>
+    <input id="name" name="name" type="text" maxlength="100" required>
+  </p>
+  <p>
+    <label for="years_experience">Years of experience</label><br>
+    <input id="years_experience" name="years_experience" type="number" min="0" max="60" required>
+  </p>
+  <p>
+    <label for="hours_per_week">Learning hours per week</label><br>
+    <input id="hours_per_week" name="hours_per_week" type="number" min="1" max="168" required>
+  </p>
+  <p>
+    <label for="goal_type">Goal type</label><br>
+    <select id="goal_type" name="goal_type" required>
+      {% for goal_type in goal_types %}
+      <option value="{{ goal_type.value }}">{{ goal_type.value|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </p>
+  <p>
+    <label for="goal_description">Goal description</label><br>
+    <textarea id="goal_description" name="goal_description" rows="4" cols="50" maxlength="1000" required></textarea>
+  </p>
+  <button type="submit">Create profile</button>
+</form>
+{% endblock %}

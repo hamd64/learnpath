@@ -1,11 +1,17 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>LearnPath</title>
-  </head>
-  <body>
-    <h1>Hello from LearnPath</h1>
-  </body>
-</html>
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Profiles</h1>
+
+{% if profiles %}
+<ul>
+  {% for profile in profiles %}
+  <li><a href="/profiles/{{ profile.id }}">{{ profile.name }}</a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No profiles yet.</p>
+{% endif %}
+
+<p><a href="/profiles/new">Create a profile</a></p>
+{% endblock %}

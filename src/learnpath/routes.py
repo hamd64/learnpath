@@ -1,0 +1,81 @@
+"""HTML pages for profiles and their skills."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Form, Request, status
+from fastapi.responses import HTMLResponse, RedirectResponse
+
+from learnpath import services
+from learnpath.db import SessionDep
+from learnpath.models import GoalType
+from learnpath.schemas import MAX_LEVEL, MIN_LEVEL, ProfileCreate, SkillAdd, SkillLevelUpdate
+from learnpath.templating import templates
+
+router = APIRouter()
+
+LEVELS = range(MIN_LEVEL, MAX_LEVEL + 1)
+
+
+def _redirect_to_profile(profile_id: int) -> RedirectResponse:
+    """Send the browser back to the profile page after a form post."""
+    return RedirectResponse(f"/profiles/{profile_id}", status_code=status.HTTP_303_SEE_OTHER)
+
+
+@router.get("/", response_class=HTMLResponse)
+def index(request: Request, session: SessionDep) -> HTMLResponse:
+    """List every profile."""
+    context = {"profiles": services.list_profiles(session)}
+    return templates.TemplateResponse(request, "index.html", context)
+
+
+@router.get("/profiles/new", response_class=HTMLResponse)
+def new_profile(request: Request) -> HTMLResponse:
+    """Show the "create profile" form."""
+    return templates.TemplateResponse(request, "profile_form.html", {"goal_types": list(GoalType)})
+
+
+@router.post("/profiles")
+def create_profile(session: SessionDep, data: Annotated[ProfileCreate, Form()]) -> RedirectResponse:
+    """Create a profile from the submitted form."""
+    profile = services.create_profile(session, data)
+    return _redirect_to_profile(profile.id)
+
+
+@router.get("/profiles/{profile_id}", response_class=HTMLResponse)
+def show_profile(request: Request, session: SessionDep, profile_id: int) -> HTMLResponse:
+    """Show a profile with its skills."""
+    profile = services.get_profile(session, profile_id)
+    context = {
+        "profile": profile,
+        "available_skills": services.list_available_skills(session, profile),
+        "levels": LEVELS,
+    }
+    return templates.TemplateResponse(request, "profile.html", context)
+
+
+@router.post("/profiles/{profile_id}/skills")
+def add_skill(
+    session: SessionDep, profile_id: int, data: Annotated[SkillAdd, Form()]
+) -> RedirectResponse:
+    """Add a catalogue skill to a profile."""
+    services.add_skill(session, profile_id, data)
+    return _redirect_to_profile(profile_id)
+
+
+@router.post("/profiles/{profile_id}/skills/{skill_id}")
+def update_skill_level(
+    session: SessionDep,
+    profile_id: int,
+    skill_id: int,
+    data: Annotated[SkillLevelUpdate, Form()],
+) -> RedirectResponse:
+    """Change the level of a skill on a profile."""
+    services.update_skill_level(session, profile_id, skill_id, data)
+    return _redirect_to_profile(profile_id)
+
+
+@router.post("/profiles/{profile_id}/skills/{skill_id}/delete")
+def remove_skill(session: SessionDep, profile_id: int, skill_id: int) -> RedirectResponse:
+    """Remove a skill from a profile."""
+    services.remove_skill(session, profile_id, skill_id)
+    return _redirect_to_profile(profile_id)
