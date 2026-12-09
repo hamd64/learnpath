@@ -8,6 +8,7 @@ from sqlmodel import Session, col, select
 
 from learnpath.gap import GapEntry, analyse_gap, prerequisite_ids
 from learnpath.models import GoalSkill, Profile, ProfileBase, ProfileSkill, Skill
+from learnpath.path import LearningPath, build_path
 from learnpath.schemas import GoalSkillAdd, SkillAdd, SkillLevelUpdate, SkillRecord
 
 _skill_records = TypeAdapter(list[SkillRecord])
@@ -91,8 +92,7 @@ def add_goal_skill(session: Session, profile_id: int, data: GoalSkillAdd) -> Non
     """Add a skill to a profile's goal, together with its prerequisites from the graph."""
     profile = get_profile(session, profile_id)
     skill = _get_skill(session, data.skill_id)
-    parents = dict(session.exec(select(Skill.id, Skill.parent_id)).all())
-    for skill_id in (skill.id, *prerequisite_ids(skill.id, parents)):
+    for skill_id in (skill.id, *prerequisite_ids(skill.id, _parent_ids(session))):
         session.merge(GoalSkill(profile_id=profile.id, skill_id=skill_id))
     session.commit()
 
@@ -111,6 +111,17 @@ def get_gap(profile: Profile) -> list[GapEntry]:
     goal_skills = sorted((entry.skill for entry in profile.goal_skills), key=lambda s: s.name)
     levels = {entry.skill_id: entry.level for entry in profile.skills}
     return analyse_gap(goal_skills, levels)
+
+
+def get_learning_path(session: Session, profile: Profile) -> LearningPath:
+    """Order the profile's missing goal skills into a schedule at its weekly pace."""
+    missing = [entry.skill for entry in get_gap(profile) if entry.missing]
+    return build_path(missing, _parent_ids(session), profile.hours_per_week)
+
+
+def _parent_ids(session: Session) -> dict[int, int | None]:
+    """Return the skill graph as `{skill id: parent id}`."""
+    return dict(session.exec(select(Skill.id, Skill.parent_id)).all())
 
 
 def _get_skill(session: Session, skill_id: int) -> Skill:

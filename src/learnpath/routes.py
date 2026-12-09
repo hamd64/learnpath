@@ -1,4 +1,4 @@
-"""HTML pages for profiles, their skills and their gap analysis."""
+"""HTML pages for profiles: skills, gap analysis and learning path."""
 
 from typing import Annotated
 
@@ -111,3 +111,11 @@ def remove_goal_skill(session: SessionDep, profile_id: int, skill_id: int) -> Re
     """Remove a skill from a profile's goal."""
     services.remove_goal_skill(session, profile_id, skill_id)
     return _redirect_to_gap(profile_id)
+
+
+@router.get("/profiles/{profile_id}/path", response_class=HTMLResponse)
+def show_path(request: Request, session: SessionDep, profile_id: int) -> HTMLResponse:
+    """Show the ordered steps that close the profile's gap."""
+    profile = services.get_profile(session, profile_id)
+    context = {"profile": profile, "path": services.get_learning_path(session, profile)}
+    return templates.TemplateResponse(request, "path.html", context)

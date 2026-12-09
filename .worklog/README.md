@@ -104,6 +104,18 @@ Copy the block below once per decision.
 - **Choice:** user picks; each pick also adds its ancestors in the graph as prerequisites, and any row can be removed. The comparison lives in pure functions in `gap.py`.
 - **Why:** works with no LLM, so it is also the fallback for the later agent feature. Trade-off: the user must know what the goal needs.
 - **Agent's role:** the agent laid out both options and recommended this one; I chose it and the agent built it.
+- **Commits:** `d143ffb`
+- **Looking back:**
+
+### D5. Learning path computed on each view, fixed hours per skill
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** the path must order the missing skills and say how long they take; `skills.json` has no effort data.
+- **Options considered:** store path steps as rows; compute the path from the gap on each view. For effort: a fixed number of hours per skill; an LLM estimate.
+- **Choice:** compute on each view in pure functions (`path.py`), prerequisites first; 20 hours per skill, scheduled at the profile's hours per week.
+- **Why:** a derived path can never be out of date when skills or the goal change, and needs no sync code. Trade-off: every skill gets the same estimate.
+- **Agent's role:** I asked the agent to pick the best options. It had first suggested storing steps, then chose computing instead and explained why.
 - **Commits:**
 - **Looking back:**
 

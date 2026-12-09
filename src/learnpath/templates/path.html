@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Learning path · {{ profile.name }} · LearnPath{% endblock %}
+
+{% macro plural(count, word) %}{{ count }} {{ word }}{{ "" if count == 1 else "s" }}{% endmacro %}
+
+{% block content %}
+{% with active = "path" %}{% include "_profile_header.html" %}{% endwith %}
+
+<section class="card">
+  <h2>Learning path</h2>
+
+  {% if path.steps %}
+  <p class="muted">
+    The skills you are missing, in the order to learn them. A skill always comes after the ones it builds on.
+  </p>
+
+  <dl class="stats" id="path-summary">
+    <div>
+      <dt>{{ "step" if path.steps|length == 1 else "steps" }}</dt>
+      <dd>{{ path.steps|length }}</dd>
+    </div>
+    <div>
+      <dt>hours of study</dt>
+      <dd>{{ path.total_hours }}</dd>
+    </div>
+    <div>
+      <dt>{{ "week" if path.total_weeks == 1 else "weeks" }} at {{ plural(path.hours_per_week, "hour") }} per week</dt>
+      <dd>{{ path.total_weeks }}</dd>
+    </div>
+  </dl>
+
+  <ol class="timeline" id="path-steps">
+    {% for step in path.steps %}
+    <li>
+      <span class="step-number">{{ step.position }}</span>
+      <div>
+        <h3>{{ step.skill.name }}</h3>
+        <p class="muted">
+          {% if step.builds_on %}Builds on {{ step.builds_on.name }}{% else %}Starting point{% endif %}
+          · {{ plural(step.hours, "hour") }}
+        </p>
+      </div>
+      <p class="when">
+        {% if step.start_week == step.end_week %}
+        Week {{ step.start_week }}
+        {% else %}
+        Weeks {{ step.start_week }} to {{ step.end_week }}
+        {% endif %}
+      </p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% elif profile.goal_skills %}
+  <p>You have every skill this goal needs, so there is nothing left to learn.</p>
+  <a class="button secondary" href="/profiles/{{ profile.id }}/gap">Add more goal skills</a>
+  {% else %}
+  <p class="muted">No path yet. Pick the skills your goal needs first.</p>
+  <a class="button" href="/profiles/{{ profile.id }}/gap">Gap analysis</a>
+  {% endif %}
+</section>
+
+{% if path.steps %}
+<p class="hint">
+  Each skill is estimated at {{ path.steps[0].hours }} hours. The path follows your gap analysis:
+  change your skills or your goal skills and it updates.
+</p>
+{% endif %}
+{% endblock %}

@@ -108,4 +108,14 @@
   <p class="muted">Every skill in the catalogue is already part of this goal.</p>
   {% endif %}
 </section>
+
+{% if missing %}
+<section class="card next-step">
+  <div>
+    <h2>Next: learning path</h2>
+    <p class="muted">See the missing skills as ordered steps with a schedule.</p>
+  </div>
+  <a class="button" href="/profiles/{{ profile.id }}/path">Learning path</a>
+</section>
+{% endif %}
 {% endblock %}
