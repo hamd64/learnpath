@@ -2,13 +2,19 @@
 
 import math
 from collections import defaultdict
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Collection, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 
 from learnpath.gap import prerequisite_ids
-from learnpath.models import Skill
+from learnpath.models import Distance, Skill
 
-HOURS_PER_SKILL = 20
+HOURS_BY_DISTANCE = {Distance.CLOSE: 10, Distance.MEDIUM: 20, Distance.FAR: 30}
+
+# A parent, a child or a sibling in the skill graph is at most this many links away.
+CLOSE_LINKS = 2
+
+# The stack tiers table as `{(home skill id, other skill id): distance}`.
+StackTiers = Mapping[tuple[int, int], Distance]
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,6 +24,7 @@ class PathStep:
     position: int
     skill: Skill
     builds_on: Skill | None
+    distance: Distance
     hours: int
     start_week: int
     end_week: int
@@ -41,32 +48,78 @@ class LearningPath:
         return self.steps[-1].end_week if self.steps else 0
 
 
+def distance_to_known(
+    skill_id: int,
+    known_ids: Collection[int],
+    parents: Mapping[int, int | None],
+    stack_tiers: StackTiers,
+) -> Distance:
+    """Rate how far a skill is from the nearest skill the learner knows.
+
+    Two sources are combined and the nearest rating wins. In the skill
+    graph, a known parent, child or sibling is close and anything else
+    known in the same tree is medium. In the stack tiers table, the rating
+    is looked up between the two skills' stacks, in either direction. With
+    nothing related known, the skill is far.
+    """
+    lineage = [skill_id, *prerequisite_ids(skill_id, parents)]
+    ratings = [
+        rating
+        for known_id in known_ids
+        for rating in _ratings(
+            lineage, [known_id, *prerequisite_ids(known_id, parents)], stack_tiers
+        )
+    ]
+    return min(ratings, key=list(Distance).index, default=Distance.FAR)
+
+
+def _ratings(
+    lineage: list[int], known_lineage: list[int], stack_tiers: StackTiers
+) -> Iterator[Distance]:
+    """Yield every rating the graph and the tiers table give for one known skill."""
+    for up, ancestor in enumerate(lineage):
+        for down, known_ancestor in enumerate(known_lineage):
+            if ancestor == known_ancestor:
+                yield Distance.CLOSE if up + down <= CLOSE_LINKS else Distance.MEDIUM
+            for pair in ((known_ancestor, ancestor), (ancestor, known_ancestor)):
+                if pair in stack_tiers:
+                    yield stack_tiers[pair]
+
+
 def build_path(
     missing: Iterable[Skill],
+    known_ids: Collection[int],
     parents: Mapping[int, int | None],
+    stack_tiers: StackTiers,
     hours_per_week: int,
-    hours_per_skill: int = HOURS_PER_SKILL,
 ) -> LearningPath:
     """Order the missing skills and schedule them at `hours_per_week`.
 
     `parents` is the whole skill graph as `{skill id: parent id}`. A skill
     always comes after the missing skills it builds on, and a chain of
-    related skills stays together.
+    related skills stays together. Each step's hours depend on how far the
+    skill is from what the learner knows by then, earlier steps included;
+    see `distance_to_known`.
     """
     steps: list[PathStep] = []
+    known = set(known_ids)
     hours_done = 0
     for position, (skill, builds_on) in enumerate(_ordered(missing, parents), start=1):
+        distance = distance_to_known(skill.id, known, parents, stack_tiers)
+        hours = HOURS_BY_DISTANCE[distance]
         steps.append(
             PathStep(
                 position=position,
                 skill=skill,
                 builds_on=builds_on,
-                hours=hours_per_skill,
+                distance=distance,
+                hours=hours,
                 start_week=hours_done // hours_per_week + 1,
-                end_week=math.ceil((hours_done + hours_per_skill) / hours_per_week),
+                end_week=math.ceil((hours_done + hours) / hours_per_week),
             )
         )
-        hours_done += hours_per_skill
+        known.add(skill.id)
+        hours_done += hours
     return LearningPath(steps=tuple(steps), hours_per_week=hours_per_week)
 
 

@@ -1,8 +1,7 @@
 {% extends "base.html" %}
+{% from "_macros.html" import plural, step_details, weeks %}
 
 {% block title %}Learning path · {{ profile.name }} · LearnPath{% endblock %}
-
-{% macro plural(count, word) %}{{ count }} {{ word }}{{ "" if count == 1 else "s" }}{% endmacro %}
 
 {% block content %}
 {% with active = "path" %}{% include "_profile_header.html" %}{% endwith %}
@@ -36,18 +35,9 @@
       <span class="step-number">{{ step.position }}</span>
       <div>
         <h3>{{ step.skill.name }}</h3>
-        <p class="muted">
-          {% if step.builds_on %}Builds on {{ step.builds_on.name }}{% else %}Starting point{% endif %}
-          · {{ plural(step.hours, "hour") }}
-        </p>
+        <p class="muted">{{ step_details(step) }}</p>
       </div>
-      <p class="when">
-        {% if step.start_week == step.end_week %}
-        Week {{ step.start_week }}
-        {% else %}
-        Weeks {{ step.start_week }} to {{ step.end_week }}
-        {% endif %}
-      </p>
+      <p class="when">{{ weeks(step) }}</p>
     </li>
     {% endfor %}
   </ol>
@@ -62,8 +52,18 @@
 
 {% if path.steps %}
 <p class="hint">
-  Each skill is estimated at {{ path.steps[0].hours }} hours. The path follows your gap analysis:
-  change your skills or your goal skills and it updates.
+  Hours depend on how close a skill is to what you already know: 10 for close, 20 for related,
+  30 for a new area. Closeness comes from the skill graph and, between languages, from the
+  stack tiers table. Earlier steps count as known. The path follows your gap analysis, so it updates when your
+  skills or goal skills change.
 </p>
+
+<section class="card next-step">
+  <div>
+    <h2>Next: track your progress</h2>
+    <p class="muted">Mark steps as done and see what comes next.</p>
+  </div>
+  <a class="button" href="/profiles/{{ profile.id }}/progress">Progress</a>
+</section>
 {% endif %}
 {% endblock %}

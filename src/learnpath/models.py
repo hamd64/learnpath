@@ -1,5 +1,6 @@
 """Database tables."""
 
+from datetime import datetime
 from enum import StrEnum
 
 from sqlmodel import Field, Relationship, SQLModel
@@ -13,12 +14,28 @@ class GoalType(StrEnum):
     STACK = "stack"
 
 
+class Distance(StrEnum):
+    """How far a skill is from what the learner already knows."""
+
+    CLOSE = "close"
+    MEDIUM = "medium"
+    FAR = "far"
+
+
 class Skill(SQLModel, table=True):
     """A skill from the catalogue in `skills.json`."""
 
     id: int = Field(primary_key=True)
     name: str = Field(index=True)
     parent_id: int | None = Field(default=None, foreign_key="skill.id")
+
+
+class StackTier(SQLModel, table=True):
+    """How far one stack is from a home stack, from the stack tiers table."""
+
+    home_id: int = Field(foreign_key="skill.id", primary_key=True)
+    skill_id: int = Field(foreign_key="skill.id", primary_key=True)
+    distance: Distance
 
 
 class ProfileBase(SQLModel):
@@ -38,6 +55,7 @@ class Profile(ProfileBase, table=True):
 
     skills: list["ProfileSkill"] = Relationship(back_populates="profile", cascade_delete=True)
     goal_skills: list["GoalSkill"] = Relationship(back_populates="profile", cascade_delete=True)
+    tracked_steps: list["TrackedStep"] = Relationship(back_populates="profile", cascade_delete=True)
 
 
 class ProfileSkill(SQLModel, table=True):
@@ -58,4 +76,15 @@ class GoalSkill(SQLModel, table=True):
     skill_id: int = Field(foreign_key="skill.id", primary_key=True)
 
     profile: Profile = Relationship(back_populates="goal_skills")
+    skill: Skill = Relationship()
+
+
+class TrackedStep(SQLModel, table=True):
+    """A learning path step in the plan the learner confirmed, finished or not."""
+
+    profile_id: int = Field(foreign_key="profile.id", primary_key=True)
+    skill_id: int = Field(foreign_key="skill.id", primary_key=True)
+    completed_at: datetime | None = None
+
+    profile: Profile = Relationship(back_populates="tracked_steps")
     skill: Skill = Relationship()

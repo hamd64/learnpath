@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_macros.html" import level_options, plural, step_details, weeks %}
+
+{% block title %}Progress · {{ profile.name }} · LearnPath{% endblock %}
+
+{% block content %}
+{% with active = "progress" %}{% include "_profile_header.html" %}{% endwith %}
+
+{% set next_step = progress.next_step %}
+
+{% if not profile.tracked_steps %}
+<section class="card">
+  <h2>Progress</h2>
+  {% if next_step %}
+  <p>
+    Your path has {{ plural(progress.path.steps|length, "step") }} and takes about
+    {{ plural(progress.path.total_weeks, "week") }}. Start it to track what you finish.
+  </p>
+  <form method="post" action="/profiles/{{ profile.id }}/progress/plan">
+    <button type="submit">Start this path</button>
+  </form>
+  {% else %}
+  <p class="muted">Nothing to track yet. Your learning path has no steps.</p>
+  <a class="button" href="/profiles/{{ profile.id }}/gap">Gap analysis</a>
+  {% endif %}
+</section>
+{% else %}
+
+{% if progress.changed %}
+<section class="card notice" id="path-changes">
+  <h2>Your path changed</h2>
+  <p>Your skills or goal skills changed since you confirmed this plan.</p>
+  <ul>
+    {% for step in progress.added %}
+    <li><strong>{{ step.skill.name }}</strong> was added as step {{ step.position }} of the remaining steps.</li>
+    {% endfor %}
+    {% for skill in progress.dropped %}
+    <li><strong>{{ skill.name }}</strong> is no longer needed and was taken off the path.</li>
+    {% endfor %}
+  </ul>
+  <p class="muted">
+    Finished steps stay finished. The order and the weeks below are already re-planned{% if next_step %},
+    and your next step is {{ next_step.skill.name }}{% endif %}.
+  </p>
+  <form method="post" action="/profiles/{{ profile.id }}/progress/plan">
+    <button type="submit">Accept the new plan</button>
+  </form>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Progress</h2>
+  <div class="summary">
+    <p id="progress-summary">
+      {% if progress.finished %}
+      You finished all {{ plural(progress.total_steps, "step") }}. Your goal's skills are covered.
+      {% else %}
+      {{ progress.done|length }} of {{ plural(progress.total_steps, "step") }} done
+      · about {{ plural(progress.path.total_weeks, "week") }} left
+      {% endif %}
+    </p>
+    <progress value="{{ progress.done|length }}" max="{{ progress.total_steps or 1 }}" aria-label="Steps done">
+      {{ progress.done|length }} of {{ progress.total_steps }}
+    </progress>
+  </div>
+
+  {% if next_step %}
+  <div class="up-next" id="next-step">
+    <p class="eyebrow">Up next{% if next_step in progress.added %} <span class="badge">New</span>{% endif %}</p>
+    <h3>{{ next_step.skill.name }}</h3>
+    <p class="muted">{{ step_details(next_step) }} · {{ weeks(next_step) }}</p>
+    <form class="inline-form" method="post" action="/profiles/{{ profile.id }}/progress/{{ next_step.skill.id }}/complete">
+      <div class="field">
+        <label for="level">Level you reached</label>
+        <select id="level" name="level" required>
+          {{ level_options(2) }}
+        </select>
+      </div>
+      <button type="submit">Mark as done</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if progress.upcoming %}
+  <h3>After that</h3>
+  <ol class="timeline" id="upcoming-steps">
+    {% for step in progress.upcoming %}
+    <li>
+      <span class="step-number">{{ step.position }}</span>
+      <div>
+        <h3>{{ step.skill.name }}{% if step in progress.added %} <span class="badge">New</span>{% endif %}</h3>
+        <p class="muted">{{ step_details(step) }}</p>
+      </div>
+      <p class="when">{{ weeks(step) }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
+
+  {% if progress.done %}
+  <h3>Done</h3>
+  <table id="done-steps">
+    <thead>
+      <tr>
+        <th scope="col">Skill</th>
+        <th scope="col">Finished</th>
+        <th scope="col"><span class="visually-hidden">Reopen</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for step in progress.done %}
+      <tr>
+        <td><span class="check" aria-hidden="true">✓</span> {{ step.skill.name }}</td>
+        <td>{{ step.completed_at.strftime("%d %b %Y") }}</td>
+        <td class="row-action">
+          <form method="post" action="/profiles/{{ profile.id }}/progress/{{ step.skill.id }}/reopen">
+            <button class="danger" type="submit" aria-label="Reopen {{ step.skill.name }}">Reopen</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</section>
+
+<p class="hint">
+  Marking a step as done adds the skill to your profile. Reopening it takes the skill off again.
+</p>
+{% endif %}
+{% endblock %}

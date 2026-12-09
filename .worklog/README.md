@@ -107,15 +107,27 @@ Copy the block below once per decision.
 - **Commits:** `d143ffb`
 - **Looking back:**
 
-### D5. Learning path computed on each view, fixed hours per skill
+### D5. Learning path computed on each view, hours by distance
 
 - **When:** day 1
 - **Area:** architecture
 - **Context:** the path must order the missing skills and say how long they take; `skills.json` has no effort data.
-- **Options considered:** store path steps as rows; compute the path from the gap on each view. For effort: a fixed number of hours per skill; an LLM estimate.
-- **Choice:** compute on each view in pure functions (`path.py`), prerequisites first; 20 hours per skill, scheduled at the profile's hours per week.
-- **Why:** a derived path can never be out of date when skills or the goal change, and needs no sync code. Trade-off: every skill gets the same estimate.
-- **Agent's role:** I asked the agent to pick the best options. It had first suggested storing steps, then chose computing instead and explained why.
+- **Options considered:** store path steps as rows; compute the path from the gap on each view. For effort: fixed hours per skill; hours relative to what the learner knows; an LLM estimate.
+- **Choice:** compute on each view in pure functions (`path.py`), prerequisites first. Hours depend on distance to the nearest known skill, from the skill graph and the organisers' stack tiers table: close 10, medium 20, far 30.
+- **Why:** a derived path can never be out of date when skills or the goal change, and needs no sync code. Relative hours reward related knowledge. Trade-off: three coarse tiers.
+- **Agent's role:** I asked the agent to pick the best options. It first built fixed hours (`093cadb`); I asked for hours relative to what the learner knows and pointed it to the stack tiers table.
+- **Commits:** `093cadb`
+- **Looking back:**
+
+### D6. Progress as a confirmed plan compared with the live path
+
+- **When:** day 1
+- **Area:** architecture
+- **Context:** progress must show done steps, the next step, and what happens when the path changes.
+- **Options considered:** store the whole path and edit it on every change; store only the confirmed plan and compare it with the computed path.
+- **Choice:** one `TrackedStep` row per confirmed step, with a completion time. A pure function compares it with the live path to find added and dropped steps. Finishing a step puts the skill on the profile.
+- **Why:** the path stays derived, so a change shows up as a visible difference the user accepts. Trade-off: the user confirms changes by hand.
+- **Agent's role:** the agent proposed and built it after I approved moving on to progress.
 - **Commits:**
 - **Looking back:**
 

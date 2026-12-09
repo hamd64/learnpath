@@ -12,6 +12,8 @@
   --warning: #92400e;
   --warning-soft: #fef3c7;
   --danger: #b3261e;
+  --success: #166534;
+  --success-soft: #dcfce7;
   --danger-soft: #fdecea;
   --radius: 0.6rem;
   --shadow: 0 1px 2px rgb(30 27 46 / 6%), 0 4px 12px rgb(30 27 46 / 5%);
@@ -353,6 +355,65 @@ progress {
   text-align: right;
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Progress */
+
+.card.notice {
+  border-color: #f1d48a;
+  background: var(--warning-soft);
+  box-shadow: none;
+}
+
+.notice ul {
+  margin: 0.5rem 0;
+  padding-left: 1.2rem;
+}
+
+.notice form {
+  margin-top: 0.75rem;
+}
+
+.up-next {
+  margin: 1.25rem 0 0.5rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.up-next h3 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.up-next form {
+  margin-top: 0.9rem;
+}
+
+.eyebrow {
+  margin: 0 0 0.2rem;
+  color: var(--accent-dark);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.check {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  background: var(--success-soft);
+  color: var(--success);
+  font-size: 0.85rem;
+}
+
+#done-steps th:first-child {
+  width: 50%;
 }
 
 /* Tables */

@@ -16,16 +16,20 @@ from learnpath.routes import router
 from learnpath.templating import templates
 
 SKILLS_FILE = "skills.json"
+STACK_TIERS_FILE = "stack_tiers.json"
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Open the database and load the skill catalogue for the app's lifetime."""
+    """Open the database and load the bundled data for the app's lifetime."""
     settings: Settings = app.state.settings
     engine = make_engine(settings.database_url)
     create_tables(engine)
+    skills = services.load_skill_records(settings.data_dir / SKILLS_FILE)
+    stack_tiers = services.load_stack_tier_records(settings.data_dir / STACK_TIERS_FILE)
     with Session(engine) as session:
-        services.seed_skills(session, services.load_skill_records(settings.data_dir / SKILLS_FILE))
+        services.seed_skills(session, skills)
+        services.seed_stack_tiers(session, stack_tiers)
     app.state.engine = engine
     yield
     engine.dispose()

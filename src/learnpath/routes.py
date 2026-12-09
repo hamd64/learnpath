@@ -1,4 +1,4 @@
-"""HTML pages for profiles: skills, gap analysis and learning path."""
+"""HTML pages for profiles: skills, gap analysis, learning path and progress."""
 
 from typing import Annotated
 
@@ -22,6 +22,12 @@ def _redirect_to_profile(profile_id: int) -> RedirectResponse:
 def _redirect_to_gap(profile_id: int) -> RedirectResponse:
     """Send the browser back to the gap analysis page after a form post."""
     return RedirectResponse(f"/profiles/{profile_id}/gap", status_code=status.HTTP_303_SEE_OTHER)
+
+
+def _redirect_to_progress(profile_id: int) -> RedirectResponse:
+    """Send the browser back to the progress page after a form post."""
+    url = f"/profiles/{profile_id}/progress"
+    return RedirectResponse(url, status_code=status.HTTP_303_SEE_OTHER)
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -119,3 +125,37 @@ def show_path(request: Request, session: SessionDep, profile_id: int) -> HTMLRes
     profile = services.get_profile(session, profile_id)
     context = {"profile": profile, "path": services.get_learning_path(session, profile)}
     return templates.TemplateResponse(request, "path.html", context)
+
+
+@router.get("/profiles/{profile_id}/progress", response_class=HTMLResponse)
+def show_progress(request: Request, session: SessionDep, profile_id: int) -> HTMLResponse:
+    """Show finished steps, the next step and any change to the plan."""
+    profile = services.get_profile(session, profile_id)
+    context = {"profile": profile, "progress": services.get_progress(session, profile)}
+    return templates.TemplateResponse(request, "progress.html", context)
+
+
+@router.post("/profiles/{profile_id}/progress/plan")
+def confirm_plan(session: SessionDep, profile_id: int) -> RedirectResponse:
+    """Start tracking the current path, or accept the changes to it."""
+    services.confirm_plan(session, profile_id)
+    return _redirect_to_progress(profile_id)
+
+
+@router.post("/profiles/{profile_id}/progress/{skill_id}/complete")
+def complete_step(
+    session: SessionDep,
+    profile_id: int,
+    skill_id: int,
+    data: Annotated[SkillLevelUpdate, Form()],
+) -> RedirectResponse:
+    """Mark a step as done at the level the learner reached."""
+    services.complete_step(session, profile_id, skill_id, data)
+    return _redirect_to_progress(profile_id)
+
+
+@router.post("/profiles/{profile_id}/progress/{skill_id}/reopen")
+def reopen_step(session: SessionDep, profile_id: int, skill_id: int) -> RedirectResponse:
+    """Put a finished step back on the path."""
+    services.reopen_step(session, profile_id, skill_id)
+    return _redirect_to_progress(profile_id)

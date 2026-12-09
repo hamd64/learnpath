@@ -13,7 +13,7 @@ PYTHON_ID = 75
 def path_steps(page: str) -> list[tuple[str, str]]:
     """Read the timeline into `[(skill name, when)]`."""
     steps = re.findall(r'<h3>(.*?)</h3>.*?<p class="when">(.*?)</p>', page, flags=re.DOTALL)
-    return [(name, visible_text(when)) for name, when in steps]
+    return [(visible_text(name), visible_text(when)) for name, when in steps]
 
 
 def test_profile_pages_link_to_the_learning_path(client: TestClient, profile_url: str) -> None:
@@ -39,16 +39,19 @@ def test_path_orders_missing_skills_and_schedules_them(
 
     page = client.get(f"{profile_url}/path").text
 
-    # The profile studies 6 hours per week and each skill takes 20 hours.
+    # The profile knows nothing and studies 6 hours per week. JavaScript is a new area
+    # (30 hours); the rest are close to an earlier step (10 hours each), Python through
+    # the stack tiers table.
     assert path_steps(page) == [
-        ("JavaScript", "Weeks 1 to 4"),
-        ("Node.js", "Weeks 4 to 7"),
-        ("Next.js", "Weeks 7 to 10"),
-        ("Python", "Weeks 11 to 14"),
+        ("JavaScript", "Weeks 1 to 5"),
+        ("Node.js", "Weeks 6 to 7"),
+        ("Next.js", "Weeks 7 to 9"),
+        ("Python", "Weeks 9 to 10"),
     ]
     assert "Builds on Node.js" in page
+    assert "New area for you" in page
     summary = visible_text(re.search(r'<dl class="stats".*?</dl>', page, flags=re.DOTALL)[0])
-    assert summary == "steps 4 hours of study 80 weeks at 6 hours per week 14"
+    assert summary == "steps 4 hours of study 60 weeks at 6 hours per week 10"
 
 
 def test_path_skips_skills_the_profile_already_has(client: TestClient, profile_url: str) -> None:
@@ -58,8 +61,8 @@ def test_path_skips_skills_the_profile_already_has(client: TestClient, profile_u
     client.post(f"{profile_url}/skills", data={"skill_id": JAVASCRIPT_ID, "level": 3})
 
     assert path_steps(client.get(f"{profile_url}/path").text) == [
-        ("Node.js", "Weeks 1 to 4"),
-        ("Next.js", "Weeks 4 to 7"),
+        ("Node.js", "Weeks 1 to 2"),
+        ("Next.js", "Weeks 2 to 4"),
     ]
 
 

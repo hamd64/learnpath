@@ -4,7 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from learnpath.models import ProfileBase
+from learnpath.models import Distance, ProfileBase
 
 MIN_LEVEL = 1
 MAX_LEVEL = 5
@@ -42,3 +42,16 @@ class SkillRecord(BaseModel):
     id: int
     name: str
     parent_id: int | None = None
+
+
+class StackTierRecord(BaseModel):
+    """One row of `stack_tiers.json`: the stacks at each distance from a home stack."""
+
+    home: str
+    close: list[str]
+    medium: list[str]
+    far: list[str]
+
+    def by_distance(self) -> dict[Distance, list[str]]:
+        """Return the row's stacks grouped by distance."""
+        return {Distance.CLOSE: self.close, Distance.MEDIUM: self.medium, Distance.FAR: self.far}

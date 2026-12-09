@@ -1,17 +1,34 @@
-"""Business logic for profiles, their skills and their goals."""
+"""Business logic for profiles: skills, goals, learning path and progress."""
 
 from collections.abc import Collection, Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pydantic import TypeAdapter
 from sqlmodel import Session, col, select
 
 from learnpath.gap import GapEntry, analyse_gap, prerequisite_ids
-from learnpath.models import GoalSkill, Profile, ProfileBase, ProfileSkill, Skill
-from learnpath.path import LearningPath, build_path
-from learnpath.schemas import GoalSkillAdd, SkillAdd, SkillLevelUpdate, SkillRecord
+from learnpath.models import (
+    GoalSkill,
+    Profile,
+    ProfileBase,
+    ProfileSkill,
+    Skill,
+    StackTier,
+    TrackedStep,
+)
+from learnpath.path import LearningPath, StackTiers, build_path
+from learnpath.progress import DoneStep, Progress, check_progress
+from learnpath.schemas import (
+    GoalSkillAdd,
+    SkillAdd,
+    SkillLevelUpdate,
+    SkillRecord,
+    StackTierRecord,
+)
 
 _skill_records = TypeAdapter(list[SkillRecord])
+_stack_tier_records = TypeAdapter(list[StackTierRecord])
 
 
 class NotFoundError(LookupError):
@@ -27,6 +44,25 @@ def seed_skills(session: Session, records: Sequence[SkillRecord]) -> None:
     """Insert or update the catalogue; safe to run on every startup."""
     for record in records:
         session.merge(Skill.model_validate(record, from_attributes=True))
+    session.commit()
+
+
+def load_stack_tier_records(path: Path) -> list[StackTierRecord]:
+    """Read and validate the stack tiers file."""
+    return _stack_tier_records.validate_json(path.read_bytes())
+
+
+def seed_stack_tiers(session: Session, records: Sequence[StackTierRecord]) -> None:
+    """Insert or update the stack tiers; stacks missing from the catalogue are skipped."""
+    ids = dict(session.exec(select(Skill.name, Skill.id)).all())
+    for record in records:
+        for distance, names in record.by_distance().items():
+            for name in names:
+                if record.home in ids and name in ids:
+                    tier = StackTier(
+                        home_id=ids[record.home], skill_id=ids[name], distance=distance
+                    )
+                    session.merge(tier)
     session.commit()
 
 
@@ -116,12 +152,71 @@ def get_gap(profile: Profile) -> list[GapEntry]:
 def get_learning_path(session: Session, profile: Profile) -> LearningPath:
     """Order the profile's missing goal skills into a schedule at its weekly pace."""
     missing = [entry.skill for entry in get_gap(profile) if entry.missing]
-    return build_path(missing, _parent_ids(session), profile.hours_per_week)
+    known_ids = {entry.skill_id for entry in profile.skills}
+    return build_path(
+        missing, known_ids, _parent_ids(session), _stack_tiers(session), profile.hours_per_week
+    )
+
+
+def get_progress(session: Session, profile: Profile) -> Progress:
+    """Compare the profile's current path with the plan it confirmed."""
+    covered_ids = {entry.skill.id for entry in get_gap(profile) if not entry.missing}
+    done = [
+        DoneStep(skill=step.skill, completed_at=step.completed_at)
+        for step in profile.tracked_steps
+        if step.completed_at is not None and step.skill_id in covered_ids
+    ]
+    planned = [step.skill for step in profile.tracked_steps]
+    return check_progress(get_learning_path(session, profile), planned, done)
+
+
+def confirm_plan(session: Session, profile_id: int) -> None:
+    """Make the current path the confirmed plan: track new steps, forget dropped ones."""
+    profile = get_profile(session, profile_id)
+    progress = get_progress(session, profile)
+    for step in progress.added:
+        session.add(TrackedStep(profile_id=profile.id, skill_id=step.skill.id))
+    for skill in progress.dropped:
+        session.delete(session.get(TrackedStep, (profile.id, skill.id)))
+    session.commit()
+
+
+def complete_step(session: Session, profile_id: int, skill_id: int, data: SkillLevelUpdate) -> None:
+    """Finish a step: record when, and put the skill on the profile at the level reached."""
+    profile = get_profile(session, profile_id)
+    path = get_learning_path(session, profile)
+    if skill_id not in {step.skill.id for step in path.steps}:
+        raise NotFoundError(f"Skill {skill_id} is not a step on profile {profile_id}'s path.")
+    session.merge(
+        TrackedStep(profile_id=profile.id, skill_id=skill_id, completed_at=datetime.now(UTC))
+    )
+    session.merge(ProfileSkill(profile_id=profile.id, skill_id=skill_id, level=data.level))
+    session.commit()
+
+
+def reopen_step(session: Session, profile_id: int, skill_id: int) -> None:
+    """Undo a finished step: it goes back on the path and the skill leaves the profile."""
+    step = session.get(TrackedStep, (profile_id, skill_id))
+    if step is None or step.completed_at is None:
+        raise NotFoundError(f"Profile {profile_id} has not finished a step for skill {skill_id}.")
+    step.completed_at = None
+    session.add(step)
+    skill = session.get(ProfileSkill, (profile_id, skill_id))
+    if skill is not None:
+        session.delete(skill)
+    session.commit()
 
 
 def _parent_ids(session: Session) -> dict[int, int | None]:
     """Return the skill graph as `{skill id: parent id}`."""
     return dict(session.exec(select(Skill.id, Skill.parent_id)).all())
+
+
+def _stack_tiers(session: Session) -> StackTiers:
+    """Return the stack tiers table as `{(home skill id, other skill id): distance}`."""
+    return {
+        (tier.home_id, tier.skill_id): tier.distance for tier in session.exec(select(StackTier))
+    }
 
 
 def _get_skill(session: Session, skill_id: int) -> Skill:

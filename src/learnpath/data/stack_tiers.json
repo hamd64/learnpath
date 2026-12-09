@@ -1,0 +1,18 @@
+[
+  {"home": "TypeScript", "close": ["Python", "PHP"], "medium": ["Golang", "Kotlin", "Java"], "far": ["Rust", "Elixir"]},
+  {"home": "JavaScript", "close": ["Python", "PHP"], "medium": ["Golang", "Kotlin", "Java"], "far": ["Rust", "Elixir"]},
+  {"home": "Python", "close": ["TypeScript", "PHP"], "medium": ["Golang", "Kotlin", "Java"], "far": ["Rust", "Elixir"]},
+  {"home": "PHP", "close": ["Python", "TypeScript"], "medium": ["Golang", "Kotlin", "Java"], "far": ["Rust", "Elixir"]},
+  {"home": "Ruby", "close": ["Python", "PHP", "TypeScript"], "medium": ["Golang", "Kotlin", "Java"], "far": ["Rust", "Elixir"]},
+  {"home": "Java", "close": ["Kotlin", "C#"], "medium": ["Golang", "TypeScript", "Python"], "far": ["Rust", "Elixir"]},
+  {"home": "C#", "close": ["Java", "Kotlin"], "medium": ["Golang", "TypeScript", "Python"], "far": ["Rust", "Elixir"]},
+  {"home": "Kotlin", "close": ["Java", "C#"], "medium": ["Golang", "TypeScript", "Python"], "far": ["Rust", "Elixir"]},
+  {"home": "Scala", "close": ["Kotlin", "Java"], "medium": ["Golang", "TypeScript", "Python"], "far": ["Rust", "Clojure"]},
+  {"home": "Swift", "close": ["Kotlin", "C#"], "medium": ["Golang", "TypeScript", "Python"], "far": ["Rust", "Elixir"]},
+  {"home": "Dart", "close": ["TypeScript", "Kotlin"], "medium": ["Golang", "Python", "C#"], "far": ["Rust", "Elixir"]},
+  {"home": "Golang", "close": ["Java", "C#"], "medium": ["Python", "TypeScript", "PHP"], "far": ["Rust", "Elixir"]},
+  {"home": "Rust", "close": ["Golang", "Kotlin"], "medium": ["TypeScript", "C#", "Java"], "far": ["Elixir", "Clojure"]},
+  {"home": "C++", "close": ["Rust", "Golang"], "medium": ["Java", "C#", "Kotlin"], "far": ["Elixir", "Clojure"]},
+  {"home": "Elixir", "close": ["Clojure", "Python"], "medium": ["TypeScript", "Golang", "Kotlin"], "far": ["Rust", "Java"]},
+  {"home": "Clojure", "close": ["Elixir", "Kotlin"], "medium": ["Java", "Python", "TypeScript"], "far": ["Rust", "Golang"]}
+]
