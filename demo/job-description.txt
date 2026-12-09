@@ -1,0 +1,23 @@
+Full-Stack Engineer (TypeScript) - Example Logistics
+
+About the role
+Example Logistics builds software that helps small warehouses track their stock. We are looking for a full-stack engineer to join a team of six and own features from the database to the browser.
+
+What you will do
+- Build customer-facing features in React and Next.js, written in TypeScript.
+- Design and run backend services on Node.js that expose REST APIs to our web and mobile apps.
+- Model and query data in PostgreSQL.
+- Package services with Docker and ship them through GitHub Actions to AWS.
+- Review code, write tests, and help keep our services reliable.
+
+What we are looking for
+- Three or more years of professional experience building web applications.
+- Strong TypeScript and Node.js skills, or solid experience in another backend language and the wish to move.
+- Experience with a relational database.
+- Comfortable working with Git and reviewing pull requests.
+
+Nice to have
+- Experience with Kubernetes.
+- Experience with Redis.
+
+This is a made-up posting for a product demo.
