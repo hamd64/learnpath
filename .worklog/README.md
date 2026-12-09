@@ -162,7 +162,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** log minutes against the current step. Each step shows time logged against its estimate, and the weeks are planned from what is left.
 - **Why:** no LLM, so it always works, and it suits short sessions. Trade-off: time logged is not proof of learning, so "Mark as done" stays manual.
 - **Agent's role:** I asked for progress inside each step; the agent offered both options and built this one.
-- **Commits:**
+- **Commits:** `ae4ca68`
 - **Looking back:**
 
 ### D11. Goal is its own step, and can be read from a job description
@@ -174,7 +174,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** step 1 is the profile (by hand or from a résumé), step 2 is the goal in a `Goal` table (by hand or drafted by Claude from a pasted job description, with the skills it needs, for review).
 - **Why:** each step has one job and one optional AI helper with the same review-then-save pattern. Trade-off: older databases must be recreated, since there are no migrations.
 - **Agent's role:** my idea; the agent chose the one-goal-per-profile model and built it.
-- **Commits:**
+- **Commits:** `ae4ca68`
 - **Looking back:**
 
 ---
